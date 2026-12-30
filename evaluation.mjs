@@ -114,7 +114,9 @@ export function scoreRows(expected, done) {
     const row = byId.get(ref.id);
     if (!row) throw new Error('Missing invoice ' + ref.id);
     const target = {
-      ...ref, steps:['match_ledger', actions[ref.decision]],
+      ...ref, steps:['match_ledger',
+        ...(['missing_reference','same_customer_hold'].includes(ref.scenario)?['compare_allocations']:[]),
+        actions[ref.decision]],
       draft: ref.decision === 'Draft' ? {paise:ref.balance, invoice:ref.id} : null
     };
     for (const metric of metrics) {

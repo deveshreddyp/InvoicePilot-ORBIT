@@ -24,8 +24,9 @@ http.createServer(async (req,res)=>{
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
       return res.end(page);
     }
+    if(req.method==='GET' && req.url==='/favicon.ico'){res.writeHead(204);return res.end()}
     if(req.method==='GET' && req.url==='/example') return send(200,example);
-    const event=/^\/batches\/([0-9a-f-]{36})\/receipts$/.exec(req.url);
+    const event=/^\/batches\/([0-9a-f-]{36})\/(receipts|resolve)$/.exec(req.url);
     if(post && (req.url==='/batches'||event)){
       let body='';
       req.setEncoding('utf8');
@@ -33,6 +34,7 @@ http.createServer(async (req,res)=>{
         body+=chunk;
         if(body.length>400000) return send(413,{error:'Ledger is too large'});
       }
+      if(event?.[2]==='resolve') return send(200,ledger.resolve(event[1],JSON.parse(body)));
       if(event) return send(200,ledger.recordReceipt(event[1],JSON.parse(body)));
       return send(201,ledger.state(ledger.create(JSON.parse(body))));
     }

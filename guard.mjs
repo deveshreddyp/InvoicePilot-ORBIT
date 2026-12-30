@@ -1,5 +1,7 @@
 import { LocalEvaluator } from '@future-agi/agent-learning-kit/evals/local';
 
+import { planReceipt, reviewWindow } from './planner.mjs';
+
 const evaluator = new LocalEvaluator({strictMode: true});
 const nextAction = { Review: 'hold', Wait: 'defer', Settled: 'close_paid', Draft: 'prepare_reminder' };
 const traceFormat = /^trace_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -50,15 +52,26 @@ export async function checkOutput(data, result) {
     throw new Error('Guard rejected non-integer amount.');
   }
   const identity = row => [row.id, row.customer, row.due, row.paise];
+  const uncertain=reviewWindow(data,invoice.customer);
+  const plans=uncertain.map(r=>({receipt:r.id,note:r.note,customer:r.customer,paise:r.paise,...planReceipt(data,r)}));
+  const ask=plans.filter(q=>q.options.length>0).map(q=>q.receipt);
+  const route=['match_ledger'];
+  if(uncertain.length) route.push('compare_allocations');
+  if(ask.length) route.push('request_clarification');
+  route.push(nextAction[decision]);
   const checks = [
     ['invoice', identity(result), identity(invoice)],
     ['receipt references', result.receipts, receipts],
     ['paid', result.paid, paid],
     ['balance', result.balance, balance],
     ['decision', result.decision, decision],
-    ['tool sequence', result.steps, ['match_ledger', nextAction[decision]]],
+    ['tool sequence', result.steps, route],
     ['draft', result.draft, decision === 'Draft' ? approvedReminder(data.asOf, invoice, balance) : undefined]
   ];
+  if(uncertain.length || result.questions || result.awaitingEvidence){
+    checks.push(['review options',result.questions,uncertain.length?plans:undefined],
+      ['evidence request',result.awaitingEvidence,ask.length?ask:undefined]);
+  }
   // The unquoted sentinel keeps an absent draft distinct from null, empty, or a literal string.
   const encode = value => JSON.stringify(value) ?? 'absent';
   const run = evaluator.evaluate('equals', checks.map(([, value, target]) =>

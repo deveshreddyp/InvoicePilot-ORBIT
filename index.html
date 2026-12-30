@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>InvoicePilot · Reconciliation desk</title>
-<link rel="icon" href="data:,">
 <style>
 :root{--bg:#f5f7f8;--ink:#172936;--sub:#586a78;--rule:#e1e7eb;--green:#066d56;--mint:#edf9f4;--muted:#f2f5f7;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}
@@ -130,6 +129,45 @@ code{display:block;margin-top:6px;font:11.5px/1.5 var(--mono);overflow-wrap:anyw
 #proof .pair strong{white-space:nowrap}
 #traceButton,#export{min-height:30px;padding:6px 10px;font-size:12px;gap:5px}
 #traceButton{margin-top:9px;display:flex;color:var(--green)}
+#reviewDesk,#resolutionLog{margin-top:16px;overflow-wrap:anywhere}
+#reviewDesk{background:#fff8eb;border:1px solid #ecd8ae;border-radius:12px;padding:14px 18px;gap:12px;color:#734300}
+#reviewDesk>div{min-width:0;flex:1 1 245px}
+#reviewDesk h3 svg{margin-right:7px}
+#reviewDesk p{font-size:13px;color:#755528;margin-top:3px}
+#reviewReceipt{color:#734300;border-color:#dac59d;background:#fffdf9}
+#reviewReceipt:hover{background:#fff}
+#resolutionLog{padding:13px 18px;background:#edf9f4;border:1px solid #c7e6d9;border-radius:12px;font-size:13px}
+#resolutionLog summary{font-weight:600;color:#095b49;cursor:pointer}
+#resolutionLog article{padding-top:10px}
+#resolutionLog p{color:#38685a}
+#resolveDialog{width:min(660px,94vw);overflow-wrap:anywhere}
+#resolveDialog .kicker{color:var(--green)}
+#resolveDialog h2{margin-top:6px;line-height:1.3}
+#resolveDialog .note{margin-top:11px;padding:12px 14px}
+#resolveDialog blockquote{margin:5px 0 0;max-height:86px;overflow:auto}
+#resolveDialog select{display:block;width:100%;margin-top:5px;border:1px solid #c9d4da;border-radius:8px;background:white;padding:9px;font:inherit;color:inherit}
+#resolveDialog ul{padding-left:18px;margin:7px 0 12px;color:var(--sub);font-size:13px}
+#resolveDialog fieldset{min-width:0;padding:0;border:0;margin:12px 0}
+#resolveDialog legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
+#choices{display:grid;gap:8px;max-height:clamp(180px,26vh,325px);overflow:auto;padding:2px}
+.option{display:flex;align-items:center;gap:12px;cursor:pointer;padding:11px;border-radius:10px;border:1px solid var(--rule);margin:0}
+.option:hover{border-color:#91bcb0}
+.option:has(:checked){background:var(--mint);border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.option .optionBody{flex:1;min-width:0}
+.option small{display:block;margin-top:3px;line-height:1.45;font-weight:400}
+.option .optionBalance{font-weight:600;color:var(--green);font-variant-numeric:tabular-nums}
+#resolveDialog input:is([type=radio],[type=checkbox]){height:17px;width:17px;flex:none;margin:0;accent-color:var(--green)}
+#verifyLine{display:flex;align-items:start;gap:10px;font-weight:500}
+#verifyLine input{margin-top:2px}
+#impact{background:var(--muted);border-radius:9px;padding:10px 12px;color:#445968}
+#impact.chosen{background:var(--mint);color:#095b49}
+#resolveDialog .inline{font-size:12px;gap:6px;color:var(--sub);margin-top:14px}
+#resolveDialog .inline svg{width:15px}
+#resolveDialog .inline span{min-width:0}
+.presets{flex-wrap:wrap;gap:7px}
+.presets button{font-size:13px;padding:8px 11px;min-height:38px}
+#ambiguity{color:var(--green);background:var(--mint);border-color:#adcec2}
+#presetHint{margin:10px 0 0;color:var(--green)}
 footer{margin:17px 0 0;font-size:12px}
 footer svg{width:15px}
 footer .inline{gap:6px}
@@ -148,6 +186,7 @@ input{display:block;margin-top:6px;font-size:15px;font-weight:400;min-width:0}
 @media(max-width:880px){.workspace{grid-template-columns:minmax(0,1fr)}.row .avatar{display:grid}.stat b{font-size:20px}.stat .inline{font-size:12px}.stat{padding-inline:13px}.stat svg{display:none}main{padding:24px 0}}
 @media(max-width:680px){.wrap{width:92%}header .wrap{height:58px}.brand{font-size:19px;gap:7px}.logo{height:31px;width:31px}.engine{font-size:12px}.guard{display:none}.heading{gap:16px}.heading>.inline{width:100%}.heading button{flex:1}#meta{font-size:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:0;margin-top:16px}.stat{padding:14px}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--rule)}.stat b{margin:6px 0 2px;letter-spacing:-.45px}.stat small{font-size:11px}.workspace{margin-top:14px}.columns,.row{grid-template-columns:minmax(0,1fr) minmax(92px,.85fr) 75px;gap:9px;padding-inline:14px}.row svg,.due{display:none}.row .right,.columns .right{padding:0}.row .name{font-size:13px}.row .id{font-size:11px}.row .inline{gap:7px}.row .avatar{width:28px;height:30px;font-size:12px}.pill{padding:4px 7px;gap:4px;font-size:11.5px}.columns{font-size:10px}.queue-foot{padding:12px 14px;gap:4px}.queue-head{padding:16px 14px}.queue-head h2{font-size:16px}#counter{font-size:12px}.row{padding-block:13px}dialog{padding:18px}dialog button{font-size:13px;padding:8px 11px}dialog input{font-size:16px}footer{gap:4px}.stat b.compact{font-size:15px}}
 @media(max-width:400px){.row .avatar{display:none}.row,.columns{gap:6px;padding-inline:11px}.row .right{font-size:12px}.stat{padding:12px}.stat b{font-size:18px}.heading button{font-size:13px}.engine{font-size:11px}.row .id{font-size:11px}}
+@media(max-width:580px){#reviewDesk,#resolutionLog{padding:12px 14px}#reviewReceipt{width:100%}#reviewDesk>div{flex-basis:100%}#resolveDialog .bar:last-child button{width:100%}#resolveDialog h2{font-size:19px}.option{align-items:start}.option input{margin-top:3px!important}.option .bar{gap:3px}.presets button{flex:1 1 110px}.presets button:first-child{flex-basis:100%}#resolveDialog select{font-size:16px}}
 </style>
 </head>
 <body>
@@ -189,6 +228,11 @@ input{display:block;margin-top:6px;font-size:15px;font-weight:400;min-width:0}
 <div class="stat"><span class="inline"><svg aria-hidden="true"><use href="#i-draft"/></svg>Balance in drafts</span><b id="amount">—</b><small><span id="drafts">—</span> <span id="draftLabel">drafts prepared</span></small></div>
 <div class="stat"><span class="inline"><svg aria-hidden="true"><use href="#i-alert"/></svg>Needs review</span><b id="holds">—</b><small id="pending"></small></div>
 </div>
+<section id="reviewDesk" class="bar" aria-labelledby="reviewHeading" hidden>
+<div><h3 id="reviewHeading"><svg aria-hidden="true"><use href="#i-alert"/></svg><span id="reviewTitle"></span></h3><p id="reviewSummary"></p></div>
+<button id="reviewReceipt">Review receipt<svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+</section>
+<details id="resolutionLog" hidden><summary id="logTitle"></summary><div id="logContent"></div></details>
 <div class="workspace">
 <section class="queue panel" aria-label="Invoice queue">
 <div class="queue-head"><div class="bar"><h2>Invoice queue</h2><p id="counter" aria-live="polite"></p></div>
@@ -209,7 +253,8 @@ input{display:block;margin-top:6px;font-size:15px;font-weight:400;min-width:0}
 <dialog id="dialog" aria-labelledby="newTitle">
 <h2 id="newTitle">New ledger</h2>
 <p>Use fictional records and enter INR amounts in integer paise. A new batch replaces the active view.</p>
-<div class="inline"><button id="reset">Load sample</button><button id="notes">Try missing reference</button></div>
+<div class="inline presets"><button id="reset">Load sample</button><button id="notes">Try missing reference</button><button id="ambiguity">Try ambiguity</button></div>
+<p id="presetHint" role="status" hidden>Two Aster invoices have the same balance. Run the batch and use Review receipt to compare them before deciding.</p>
 <textarea spellcheck="false" id="input" aria-label="Ledger JSON"></textarea>
 <p role="alert" id="invalid"></p>
 <div class="bar"><button id="cancel">Cancel</button><button class="primary" id="save">Create batch</button></div>
@@ -225,6 +270,25 @@ input{display:block;margin-top:6px;font-size:15px;font-weight:400;min-width:0}
 <p role="alert" id="paymentError"></p>
 <div class="bar"><button type="button" id="paymentCancel">Cancel</button><button type="submit" class="primary" id="savePayment">Confirm payment</button></div>
 </form></dialog>
+<dialog id="resolveDialog" aria-labelledby="reviewQuestion">
+<div class="kicker">Human review · Fictional ledger</div>
+<h2 id="reviewQuestion"></h2>
+<label id="pickerLabel" hidden>Review another receipt<select id="receiptPicker"></select></label>
+<div class="note"><strong id="reviewMeta"></strong><blockquote id="reviewNote" dir="auto"></blockquote></div>
+<ul id="rationale"></ul>
+<form id="resolveForm">
+<div id="reviewControls">
+<fieldset><legend>Compare balances before and after matching</legend><div id="choices"></div></fieldset>
+<p id="impact" aria-live="polite"></p>
+<label>Fictional evidence reference<input id="resolutionEvidence" required autocomplete="off" maxlength="120" minlength="3" pattern="[A-Za-z0-9][A-Za-z0-9 _\-]{2,119}" placeholder="e.g. BANK-548" aria-describedby="evidenceHint"></label>
+<small id="evidenceHint">Use an invented ID of 3–120 characters. Begin with a letter or number. Spaces, dashes and underscores are allowed.</small>
+<label id="verifyLine"><input id="verifyChoice" type="checkbox" required><span>I checked the fictional supporting record and verified this match.</span></label>
+</div>
+<p id="blockedHelp" hidden>This receipt stays on hold. Check the source records and start a corrected batch when the conflict is resolved.</p>
+<div class="inline"><svg aria-hidden="true"><use href="#i-guard"/></svg><span>Local simulation only. No message or funds will be sent.</span></div>
+<p role="alert" id="resolutionError"></p>
+<div class="bar"><button type="button" id="leaveHold">Leave on hold</button><button class="primary" type="submit" id="confirmResolution" disabled>Confirm match</button></div>
+</form></dialog>
 </main>
 <script>
 'use strict';
@@ -233,8 +297,9 @@ const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
 const date=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const fmt=n=>n==null?'On hold':money.format(n/100);
 const day=s=>date.format(new Date(s));
-const count=(n,word)=>n+' '+word+(n===1?'':'s');
+const count=(n,word,plural=word+'s')=>n+' '+(n===1?word:plural);
 let state,example,selected,receiptFor,active=false,busy=false,wake;
+let reviewing;
 function node(tag,text='',cls=''){
   const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el;
 }
@@ -277,7 +342,7 @@ function showDetails(){
     if(item.disputed)pair('Dispute','Open');
     const card=node('div','','callout');
     if(history.length){
-      card.append(node('h3','Payment recorded'),node('p',active?'Checking the updated ledger.':'The previous decision is retired. Resume the batch to check the new balance.'));
+      card.append(node('h3',history.at(-1).kind==='clarification'?'Reference verified':'Payment recorded'),node('p',active?'Checking the updated ledger.':'The previous decision is retired. Resume the batch to check the new balance.'));
       if(!active&&!busy){
         const resume=node('button','Resume batch');resume.onclick=()=>$('run').click();card.append(resume);
       }
@@ -295,7 +360,13 @@ function showDetails(){
       card.append(node('h3','Unallocated · '+note.receipt+' · '+fmt(note.paise)),node('blockquote',note.note));
       if(note.triage)card.append(node('strong','Local classifier · '+note.triage.label),node('p',note.triage.evidence));
       if(note.suggestion)card.append(node('strong','Suggested invoice '+note.suggestion),node('blockquote',note.quote));
-      card.append(node('p',note.reason));box.append(card);
+      card.append(node('p',note.reason));
+      const plan=(state.clarifications||[]).find(x=>x.receipt===note.receipt);
+      if(plan&&!busy){
+        const open=node('button',canChoose(plan)?'Compare invoices':'Why is this on hold?');
+        open.onclick=()=>openReview(plan);card.append(open);
+      }
+      box.append(card);
     }
     if(report.draft){
       const draft=node('div','','draft');
@@ -320,7 +391,8 @@ function showDetails(){
     audit.append(node('h3','Superseded decisions'));
     for(const old of history.reverse()){
       const row=node('article');
-      row.append(node('strong',old.invoice+' · Revision '+old.revision),node('p',old.decision+' · '+fmt(old.priorBalance)+' · retired by '+old.receipt),node('code',old.traceId));
+      const change=old.kind==='clarification'?'Reference clarified for '+old.receipt:'Payment recorded for '+old.receipt;
+      row.append(node('strong',old.invoice+' · Revision '+old.revision),node('p',old.decision+' · '+(old.priorBalance==null?old.reason:fmt(old.priorBalance))),node('p',change),node('code',old.traceId));
       audit.append(row);
     }
   }
@@ -336,7 +408,8 @@ function showTrace(r){
   }
   el.append(node('h3','Future AGI · Agent Learning Kit'),
     node('p',r.guard.passed+' / '+r.guard.total+' checks passed before saving','ok'),
-    node('p','Invoice identity, receipt references, credited amount, remaining balance, decision, tool sequence and exact draft text.'),
+    node('p','Checks include invoice identity, receipt references, credited amount, remaining balance, decision, tool sequence and exact draft text.'+
+      (r.guard.total===9?' The agent also checked the review options and the evidence request.':'')),
     node('h3','Omega run'),node('code',r.traceId));
   $('proof').showModal();
 }
@@ -350,11 +423,131 @@ $('export').onclick=async()=>{
     if(state.pending.length)throw Error('The ledger changed. Resume before exporting.');
     const url=URL.createObjectURL(new Blob([JSON.stringify({
       batch:key,revision:state.revision,asOf:state.data.asOf,unit:'INR paise',status:'For review only',
-      reports:state.done,unallocated:state.unallocated,history:state.history
+      reports:state.done,unallocated:state.unallocated,history:state.history,
+      clarifications:state.clarifications||[],resolutions:state.resolutions||[]
     },null,2)],{type:'application/json'}));
     const link=node('a');link.href=url;link.download='review-'+key.slice(0,8)+'-r'+state.revision+'.json';
     link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   }catch(e){$('error').textContent=e.message}
+};
+function canChoose(plan){
+  return plan.status!=='blocked'&&plan.options.length>0;
+}
+function renderReview(){
+  const plans=state.clarifications||[],log=state.resolutions||[];
+  const plan=plans.find(canChoose)||plans[0];
+  $('reviewDesk').hidden=!plan;
+  if(plan){
+    $('reviewTitle').textContent=plans.length===1?plan.receipt+' · '+plan.customer+' · '+fmt(plan.paise):count(plans.length,'receipt')+' on hold';
+    const limited=state.data.receipts.filter(r=>r.invoice===null&&r.customer===plan.customer).length>3;
+    $('reviewSummary').textContent=plan.question+(limited?' Reviewing up to three receipts per customer at a time.':'');
+    $('reviewReceipt').disabled=busy||active;
+    $('reviewReceipt').onclick=()=>openReview(plan);
+  }
+  $('resolutionLog').hidden=!log.length;
+  if(log.length){
+    const latest=log.at(-1);
+    $('logTitle').textContent=latest.receipt+' matched to '+latest.invoice+' · '+count(log.length,'verified match','verified matches');
+    $('logContent').replaceChildren();
+    for(const entry of [...log].reverse()){
+      const article=node('article');
+      article.append(node('strong',entry.customer+' · '+entry.receipt+' → '+entry.invoice+' · '+fmt(entry.paise)),
+        node('p','Revision '+entry.revision+' · Evidence '+entry.evidence),
+        node('p','Affected invoices · '+entry.affected.join(', ')));
+      $('logContent').append(article);
+    }
+  }
+}
+function openReview(plan){
+  if(!state.key||active||busy)return;
+  const plans=state.clarifications,picker=$('receiptPicker');
+  picker.replaceChildren();
+  plans.forEach((p,i)=>picker.add(new Option(p.receipt+' · '+p.customer+' · '+fmt(p.paise),String(i))));
+  $('pickerLabel').hidden=plans.length<2;
+  picker.selectedIndex=plans.indexOf(plan);
+  reviewPlan(plan);
+  $('resolveDialog').showModal();
+  $('resolveDialog').scrollTop=0;
+}
+$('receiptPicker').onchange=()=>reviewPlan(state.clarifications[$('receiptPicker').selectedIndex]);
+function reviewPlan(plan){
+  reviewing={plan,revision:state.revision,key:state.key};
+  const locked=!canChoose(plan);
+  $('reviewQuestion').textContent=plan.question;
+  $('reviewMeta').textContent=plan.receipt+' · '+plan.customer+' · '+fmt(plan.paise);
+  $('reviewNote').textContent=plan.note;
+  $('rationale').replaceChildren(...plan.reasons.map(s=>node('li',s)));
+  $('reviewControls').hidden=locked;
+  $('blockedHelp').hidden=!locked;
+  $('confirmResolution').hidden=locked;
+  $('resolutionEvidence').disabled=$('verifyChoice').disabled=locked;
+  $('resolutionEvidence').value='';
+  $('verifyChoice').checked=false;
+  $('resolutionError').textContent='';
+  $('choices').replaceChildren();
+  if(!locked)for(const choice of plan.options){
+    const wrapper=node('label','','option'),radio=node('input');
+    radio.type='radio';radio.name='allocation';radio.required=true;radio.value=choice.invoice;
+    const body=node('span','','optionBody'),line=node('span','','bar');
+    line.append(node('strong',choice.invoice),node('span',fmt(choice.remaining)+' → '+fmt(choice.after),'optionBalance'));
+    const label=choice.invoice===plan.suggested?'Suggested · '+choice.label:choice.label;
+    body.append(line,node('small',[label,choice.reason].filter(Boolean).join(' · ')));
+    wrapper.append(radio,body);$('choices').append(wrapper);
+  }
+  $('choices').scrollTop=0;
+  updateChoice();
+}
+function updateChoice(){
+  const plan=reviewing?.plan;
+  const value=$('choices').querySelector(':checked')?.value;
+  const chosen=plan?.options.find(x=>x.invoice===value);
+  $('impact').classList.toggle('chosen',!!chosen);
+  $('impact').textContent=chosen
+    ?'The balance on '+chosen.invoice+' would be '+fmt(chosen.after)+'. Resume to recheck affected invoices and apply any remaining holds.'
+    :'Choose an invoice only if you can verify it independently. Otherwise leave the receipt on hold.';
+  const evidence=$('resolutionEvidence').value.trim();
+  $('confirmResolution').disabled=busy||!plan||!canChoose(plan)||!chosen||!$('verifyChoice').checked||!/^[A-Za-z0-9][A-Za-z0-9 _-]{2,119}$/.test(evidence)||!$('resolutionEvidence').validity.valid;
+}
+$('choices').onchange=()=>{
+  $('verifyChoice').checked=false;
+  $('resolutionError').textContent='';
+  updateChoice();
+};
+$('resolutionEvidence').oninput=()=>{
+  $('verifyChoice').checked=false;
+  $('resolutionError').textContent='';
+  updateChoice();
+};
+$('verifyChoice').onchange=updateChoice;
+$('leaveHold').onclick=()=>$('resolveDialog').close();
+$('resolveDialog').oncancel=e=>{if(busy)e.preventDefault()};
+$('resolveDialog').onclose=()=>{reviewing=undefined};
+$('resolveForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(!reviewing||busy||active||$('confirmResolution').disabled)return;
+  const {plan,revision,key}=reviewing;
+  if(key!==state.key||revision!==state.revision){
+    $('resolutionError').textContent='The ledger changed. Close this panel and review the receipt again.';return;
+  }
+  const invoice=$('choices').querySelector(':checked').value;
+  const evidence=$('resolutionEvidence').value.trim();
+  const controls=[...$('resolveForm').elements,$('receiptPicker')];
+  busy=true;
+  for(const el of controls)el.disabled=true;
+  try{
+    state=await api(batchUrl()+'/resolve',{receipt:plan.receipt,invoice,revision,evidence,confirmed:true});
+    selected=invoice;save('pilotSelection',selected);
+    $('error').textContent='';
+    $('resolveDialog').close();
+    $('resolutionLog').open=true;
+  }catch(err){
+    $('resolutionError').textContent=err.message+' Reload to verify the saved ledger before trying again.';
+    $('verifyChoice').checked=false;
+  }finally{
+    busy=false;
+    for(const el of controls)el.disabled=false;
+    updateChoice();render();
+  }
 };
 function render(){
   const {data,done,pending,unallocated=[],revision=0}=state;
@@ -398,12 +591,13 @@ function render(){
     btn.setAttribute('aria-pressed',selected===inv.id);
     pill.className='pill '+status;pill.textContent=status;
   });
-  showDetails();
+  renderReview();showDetails();
 }
 async function create(data){
   state=await api('/batches',data);
   selected=state.data.invoices[0].id;
   save('pilotKey',state.key);save('pilotSelection',selected);
+  $('resolutionLog').open=false;
 }
 $('run').onclick=async()=>{
   if(active){active=false;wake?.();render();return}
@@ -423,12 +617,24 @@ $('run').onclick=async()=>{
   }catch(e){$('error').textContent=e.message+'. Check the local server, then resume.'}
   finally{wake=null;active=busy=false;render()}
 };
-$('edit').onclick=()=>{$('invalid').textContent='';$('input').value=JSON.stringify(state.data,null,2);$('dialog').showModal()};
-$('reset').onclick=()=>{$('input').value=JSON.stringify(example,null,2);$('invalid').textContent=''};
+function loadPreset(data,ambiguity=false){
+  $('invalid').textContent='';$('input').value=JSON.stringify(data,null,2);$('presetHint').hidden=!ambiguity;
+}
+$('edit').onclick=()=>{loadPreset(state.data);$('dialog').showModal()};
+$('reset').onclick=()=>loadPreset(example);
+$('input').oninput=()=>{$('presetHint').hidden=true};
 $('notes').onclick=()=>{
   const sample=structuredClone(example),payment=sample.receipts[0];
   payment.note='Part payment towards '+payment.invoice+'. Please confirm the balance.';
-  payment.invoice=null;$('input').value=JSON.stringify(sample,null,2);$('invalid').textContent='';
+  payment.invoice=null;loadPreset(sample);
+};
+$('ambiguity').onclick=()=>{
+  const sample=structuredClone(example),payment=sample.receipts[0];
+  const first=sample.invoices.find(x=>x.id===payment.invoice);
+  first.paise=payment.paise;
+  sample.invoices.push({...first,id:'INV-110',due:'2026-12-22'});
+  payment.invoice=null;payment.note='NEFT received for December services.';
+  loadPreset(sample,true);
 };
 $('cancel').onclick=()=>$('dialog').close();
 $('save').onclick=async()=>{

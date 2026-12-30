@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { runAgent, tool } from '@future-agi/omega-core';
 import { traceWork } from './tracing.mjs';
 import { checkOutput } from './guard.mjs';
+import { planReceipt, reviewWindow } from './planner.mjs';
 import { inspectNote } from './remittance.mjs';
 
 function requireThat(value, message) {
@@ -94,11 +95,18 @@ export function openLedger(path=':memory:',reader=null) {
     const data = load(key);
     const done = db.prepare('SELECT report FROM results WHERE batch=? ORDER BY rowid').all(key)
       .map(row=>JSON.parse(row.report));
-    const history = db.prepare('SELECT audit FROM revisions WHERE batch=? ORDER BY revision').all(key)
+    const events = db.prepare('SELECT audit FROM revisions WHERE batch=? ORDER BY revision').all(key)
       .map(row=>JSON.parse(row.audit));
+    const resolutions=events.filter(e=>e.kind==='clarification');
+    const history=events.flatMap(e=>e.kind==='clarification' ? e.retired : [e]);
+    // A question belongs to a receipt, even when it holds multiple invoices.
+    const questions=new Map();
+    for (const report of done) for (const q of report.questions??[]) {
+      if (!questions.has(q.receipt)) questions.set(q.receipt,q);
+    }
     const pending=data.invoices.filter(i=>!done.some(x=>x.id===i.id));
     const orphans=data.receipts.filter(r=>!data.invoices.some(i=>i.id===r.invoice && i.customer===r.customer));
-    return {key,data,done,pending:pending.map(i=>i.id),unallocated:orphans.map(r=>r.id),revision:history.length,history};
+    return {key,data,done,pending:pending.map(i=>i.id),unallocated:orphans.map(r=>r.id),revision:events.length,history,resolutions,clarifications:[...questions.values()]};
   }
   return {
     create(data) {
@@ -119,8 +127,8 @@ export function openLedger(path=':memory:',reader=null) {
         const duplicate=data.receipts.find(x=>x.id.toUpperCase()===r.id.toUpperCase());
         if (duplicate) {
           // Only an exact retry of a previously appended event is idempotent.
-          const prior=db.prepare('SELECT 1 FROM revisions WHERE batch=? AND receipt=?').get(key,r.id);
-          requireThat(prior && Object.keys(r).every(k=>r[k]===duplicate[k]),'Receipt ID already exists.');
+          const prior=db.prepare('SELECT audit FROM revisions WHERE batch=? AND receipt=?').get(key,r.id);
+          requireThat(prior && JSON.parse(prior.audit).kind!=='clarification' && Object.keys(r).every(k=>r[k]===duplicate[k]),'Receipt ID already exists.');
           return state;
         }
         const old=done.find(x=>x.id===r.invoice);
@@ -138,14 +146,69 @@ export function openLedger(path=':memory:',reader=null) {
         return snapshot(key);
       });
     },
+    resolve(key,request) {
+      requireThat(request?.confirmed===true && validId(request.receipt) && validId(request.invoice)
+        && Number.isSafeInteger(request.revision) && request.revision>=0 && Object.keys(request).length===5
+        && typeof request.evidence==='string' && request.evidence===request.evidence.trim()
+        && /^[A-Za-z0-9][A-Za-z0-9 _-]{2,119}$/.test(request.evidence),
+        'Choose an invoice and confirm a synthetic evidence reference of 3–120 characters.');
+      return atomic('BEGIN IMMEDIATE',()=>{
+        const state=snapshot(key);
+        const {receipt,invoice,evidence}=request;
+        const prior=state.resolutions.find(x=>x.receipt===receipt);
+        if(prior){
+          requireThat(prior.invoice===invoice && prior.evidence===evidence && prior.revision===request.revision+1,
+            'This receipt has already been resolved. Reload the ledger.');
+          return state;
+        }
+        const {data,done,revision}=state;
+        requireThat(request.revision===revision,'The ledger changed. Reload and review the new balance.');
+        const question=state.clarifications.find(q=>q.receipt===receipt);
+        const row=data.receipts.find(r=>r.id===receipt);
+        requireThat(question && row?.invoice===null && question.status!=='blocked'
+          && question.options.some(o=>o.invoice===invoice), 'No open question for this allocation.');
+        // Recompute under the write lock. The browser cannot supply balances or a payout.
+        const plan=planReceipt(data,row);
+        const option=plan.options.find(o=>o.invoice===invoice);
+        requireThat(plan.status!=='blocked' && option && row.paise<=option.remaining
+          && data.receipts.filter(r=>r.id.toUpperCase()===receipt.toUpperCase()).length===1,
+          'Cannot verify this receipt. Keep it on hold.');
+        const {customer,note,paise}=row;
+        const target=data.invoices.find(i=>i.id===invoice);
+        requireThat(target?.customer===customer && !target.disputed,'Invoice and customer do not match.');
+        const before=reconcile(data,invoice);
+        requireThat(target.paise-before.paid===option.remaining && option.after===option.remaining-paise
+          && option.after>=0,'Balance has changed.');
+        // A previously unallocated receipt held every invoice of this payer, including case variants.
+        const affected=data.invoices.filter(i=>i.customer.toUpperCase()===customer.toUpperCase()).map(i=>i.id);
+        const retired=done.filter(old=>affected.includes(old.id)).map(old=>({
+          kind:'clarification',revision:revision+1,invoice:old.id,decision:old.decision,reason:old.reason,
+          receipt,traceId:old.traceId,priorBalance:old.balance
+        }));
+        const event={kind:'clarification',receipt,invoice,customer,paise,revision:revision+1,
+          note,question:plan.question,evidence,affected,retired};
+        row.invoice=invoice;
+        delete row.note;
+        validate(data);
+        const after=reconcile(data,invoice);
+        requireThat(after.paid===before.paid+paise && (after.balance===null||after.balance===option.after),
+          'Payment conflict. Keep this receipt on hold.');
+        db.prepare('INSERT INTO revisions VALUES (?,?,?,?)').run(key,revision+1,receipt,JSON.stringify(event));
+        db.prepare('UPDATE batches SET payload=? WHERE id=?').run(JSON.stringify(data),key);
+        const discard=db.prepare('DELETE FROM results WHERE batch=? AND invoice=?');
+        for (const id of affected) discard.run(key,id);
+        return snapshot(key);
+      });
+    },
     async step(key) {
       const {data,pending,revision} = this.state(key);
       if (!pending.length) return this.state(key);
       const id = pending[0];
       const inspect=async customer=>{
         const notes=[];
+        const window=new Set(reviewWindow(data,customer));
         for(const [index,r] of data.receipts.entries()) {
-          if(r.invoice!==null || r.customer!==customer) continue;
+          if(!window.has(r)) continue;
           const get=()=>db.prepare('SELECT evidence FROM notes WHERE batch=? AND position=?').get(key,index);
           if(!get()){
             const evidence=await inspectNote(data,r,reader);
@@ -172,20 +235,40 @@ export function openLedger(path=':memory:',reader=null) {
 // Local policy provider uses the previous Omega tool observation to choose a safe action.
 // It has no network access, secrets or ability to write arbitrary messages.
 async function processOne(data,id,inspect,span) {
-  let verified, record;
+  let verified, record, openNotes, compared=false, asked=false;
   const action = {Review:'hold',Settled:'close_paid',Wait:'defer',Draft:'prepare_reminder'};
   const tools = [tool({name:'match_ledger',description:'Match invoice to evidence and check for exceptions.',
     inputSchema:{id:'string'},execute: args=>span('match_ledger',async()=>{
       requireThat(args.id===id,'Invoice out of scope');
       verified = reconcile(data,id);
-      verified.notes=await inspect(verified.customer);
-      // Keep raw notes out of the decision provider.
-      return {id,decision:verified.decision};
-    })})];
+      verified.notes=[];
+      openNotes=reviewWindow(data,verified.customer);
+      // No note text or customer identifiers are passed to the policy.
+      return {id,decision:verified.decision,needsInvestigation:openNotes.length>0};
+    })}),
+    tool({name:'compare_allocations',description:'Test candidate allocations without touching the ledger.',
+      inputSchema:{id:'string'},execute:args=>span('compare_allocations',async()=>{
+        requireThat(args.id===id && verified?.decision==='Review' && openNotes?.length && !compared,'No unresolved payment');
+        compared=true;
+        verified.notes=await inspect(verified.customer);
+        verified.questions=openNotes.map(r=>({receipt:r.id,note:r.note,customer:r.customer,
+          paise:r.paise,...planReceipt(data,r)}));
+        return {id,decision:'Review',canClarify:verified.questions.some(q=>q.options.length>0)};
+      })}),
+    tool({name:'request_clarification',description:'Queue an evidence request locally for the reviewer.',
+      inputSchema:{id:'string'},execute:args=>span('request_clarification',async()=>{
+        requireThat(args.id===id && compared && !asked && verified.questions.some(q=>q.options.length),
+          'No safe candidate to review');
+        asked=true;
+        verified.awaitingEvidence=verified.questions.filter(q=>q.options.length).map(q=>q.receipt);
+        return {id,decision:'Review'};
+      })})];
   for (const [decision, name] of Object.entries(action)) {
     tools.push(tool({name,description:'Record '+decision+' for a verified invoice.',inputSchema:{id:'string'},
       execute:args=>span(name,async()=>{
         requireThat(args.id===id && verified?.decision===decision && !record,'Unsafe decision');
+        requireThat(!openNotes.length || (compared && (asked || !verified.questions.some(q=>q.options.length))),
+          'Missing allocation investigation');
         record = {...verified};
         if (decision==='Draft') record.draft = 'Hello, our records as of '+data.asOf+' show '+
           currency(verified.balance)+' outstanding on invoice '+id+' (due '+verified.due+
@@ -196,20 +279,23 @@ async function processOne(data,id,inspect,span) {
   const policy = {
     id:'local-reconciliation',supports:['text'],billing:'free',
     async generate({messages}) {
-      const last=messages.at(-1);
+      // Omega may append a system budget notice after a completed tool result.
+      const last=messages.findLast(m=>m.role!=='system');
       const call = name=>({content:'',toolCalls:[{name,id:randomUUID(),arguments:{id}}]});
       if(last.role==='user') return call('match_ledger');
       requireThat(last.role==='tool','Missing tool evidence');
       const observation=JSON.parse(last.content);
       requireThat(observation.id===id && Object.hasOwn(action,observation.decision),'Missing decision');
-      if(last.name==='match_ledger') return call(action[observation.decision]);
+      if(last.name==='match_ledger') return call(observation.needsInvestigation?'compare_allocations':action[observation.decision]);
+      if(last.name==='compare_allocations') return call(observation.canClarify?'request_clarification':'hold');
+      if(last.name==='request_clarification') return call('hold');
       return {content:observation.decision};
     }
   };
   const output=await runAgent({name:'InvoicePilot',model:policy.id,tools,
     instructions:'Match one invoice and use the evidence to choose exactly one local action.'},
-    'Check '+id,{providers:[policy]});
-  requireThat(record && output.toolResults.length===2 && output.toolResults.every(t=>t.ok)
+    'Check '+id,{providers:[policy],maxTurns:10});
+  requireThat(record && output.toolResults.length===2+Number(compared)+Number(asked) && output.toolResults.every(t=>t.ok)
     && output.content===record.decision, 'Incomplete Omega run');
   return {...record,traceId:output.traceId,steps:output.toolResults.map(t=>t.name)};
 }

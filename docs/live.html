@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Give an interrupted reconciliation agent a verified invoice reference and check its work after SQLite reopens.">
+<title>InvoicePilot · Live reconciliation</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6f5;margin:0;color:#112f2b;font:15px/1.5 Inter,system-ui,sans-serif}
+header,main{width:min(1080px,92%);margin:auto}
+header,nav,.row,.tags,.line{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,.row,.line{justify-content:space-between}
+header{padding:20px 0;border-bottom:1px solid #ceded9}
+header strong{font-size:22px;letter-spacing:-1px}
+a{color:#076650;font-weight:650;text-underline-offset:4px}
+nav{gap:18px;font-size:14px}
+h1,h2,h3{margin:0;font-weight:680;letter-spacing:-.042em;line-height:1.14;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,58px)}h2{font-size:clamp(22px,3vw,29px)}
+p{color:#45605a;margin:10px 0}
+small{display:block;font-size:12px;font-weight:680;color:#086851;letter-spacing:.11em;text-transform:uppercase;margin-bottom:12px}
+button{background:#076750;color:white;padding:11px 16px;border:1px solid transparent;font:inherit;font-weight:640;cursor:pointer;border-radius:9px}
+button:enabled:hover{background:#064b3d}button:disabled{opacity:.55;cursor:default}
+.light{background:white;color:#075844;border-color:#bad6cb}.light:enabled:hover{background:#e1f3ea}
+:focus-visible{outline:3px solid #2899df;outline-offset:3px}
+.intro{padding:36px 0 16px}.intro p{font-size:17px;max-width:720px}
+.grid{display:grid;grid-template-columns: .88fr 1.32fr;gap:20px;align-items:start;margin:14px 0}
+article,section{background:white;padding:clamp(18px,3vw,30px);border:1px solid #d8e5df;border-radius:18px;min-width:0;overflow-wrap:anywhere}
+#receipt{color:#fff;background:#103b35;border:0}
+#receipt small,#receipt p{color:#c0ded4}
+#amount{font-size:clamp(32px,4vw,46px);font-weight:660;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+blockquote{padding:14px 0 0 15px;margin:16px 0;border-top:1px dashed #65978b;color:#d8f5ed}
+.chip{padding:5px 11px;background:#ffefc5;color:#73500a;font-size:13px;font-weight:650;border-radius:16px}
+#options{display:grid;gap:10px;margin:17px 0}
+label{display:flex;align-items:center;gap:12px;border:1px solid #cee1da;border-radius:12px;padding:14px;cursor:pointer}
+label:has(:checked){background:#ecfaf3;box-shadow:inset 0 0 0 2px #148063}
+input{accent-color:#086751;width:18px;height:18px;flex:none;margin:0}
+label span{flex:1;min-width:0}
+em{display:block;font-size:13px;font-style:normal;color:#45605a;margin-top:4px}
+.line{gap:6px}b{font-weight:650}
+#run{width:100%}
+summary{cursor:pointer;font-weight:650}
+details{margin-top:16px}code{display:block;white-space:normal;font:12px/1.65 ui-monospace,monospace;overflow-wrap:anywhere;margin-top:7px}
+#status{font-weight:600;color:#09563f}
+#status.bad{color:#a02e08}
+#result{margin:18px 0;background:#fff;scroll-margin:18px}
+.tags{gap:8px;margin:15px 0}.tags b{font-size:13px;border-radius:8px;background:#e7f6ef;color:#075942;padding:6px 10px}
+#reports details{border-top:1px solid #dde9e3;padding-top:14px}
+footer{padding:16px 0 30px;font-size:13px;color:#49625b}
+@media(max-width:740px){.grid{grid-template-columns:1fr;gap:12px}.intro{padding:24px 0 5px}.intro p{font-size:15px}header{padding:15px 0}#receipt{padding:18px}nav{gap:10px;font-size:13px}.row{gap:7px}button{font-size:14px}}
+</style>
+<header><strong>InvoicePilot</strong><nav><a href="./index.html">Walkthrough</a><a href="https://github.com/deveshreddyp/InvoicePilot-ORBIT">GitHub ↗</a></nav></header>
+<main>
+<div class="intro">
+<small>Future AGI Hacks &nbsp; / &nbsp; Team ORBIT</small>
+<h1>Two invoices. One receipt.</h1>
+<p>Even a perfect amount match can point to the wrong bill. Play the reviewer, supply the missing reference and see what survives a database restart.</p>
+</div>
+<div class="row"><span id="status" role="status" aria-live="polite"></span><button id="new" class="light">New case ↻</button></div>
+<div id="case" hidden>
+<div class="grid">
+<article id="receipt">
+<div class="row"><small>Incoming receipt</small><span id="hold" class="chip"></span></div>
+<div id="amount"></div><b id="payer"></b>
+<blockquote id="memo"></blockquote>
+<details><summary>Inspect the initial hold</summary><p id="steps"></p><div id="spans"></div><code id="trace"></code></details>
+</article>
+<article>
+<small>Simulated source record</small>
+<h2 id="question"></h2>
+<p>Pick the invoice that a verified bank record would identify in this scenario. Either choice lets you test a different outcome.</p>
+<div id="options" role="radiogroup" aria-labelledby="question"></div>
+<button id="run" disabled>Confirm reference and resume →</button>
+</article>
+</div></div>
+<section id="result" hidden tabindex="-1">
+<small id="revision"></small>
+<h2 id="summary"></h2>
+<p id="impact"></p>
+<div class="tags" id="checks"></div>
+<div id="reports"></div>
+</section>
+<footer>Each request runs a fresh, isolated replay of the synthetic ledger. The server closes and reopens SQLite within the confirmation request. No emails are sent or funds moved.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const rupees=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
+const money=n=>n==null?'On hold':rupees.format(n/100);
+const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el};
+const score=r=>r.guard.passed+'/'+r.guard.total+' guard checks passed';
+let seed=42,choice='',busy=false;
+function preview(d){
+ const {before:b,receipt:r,plan:p}=d;
+ $('hold').textContent=b.held+' initially held';
+ $('amount').textContent=money(r.paise);
+ $('payer').textContent=r.customer+' · '+r.id;
+ $('memo').textContent='“'+r.note+'”';
+ $('question').textContent=p.question;
+ $('steps').textContent=b.steps.join(' → ')+' · '+score(b);
+ $('spans').replaceChildren(...b.tracing.spans.map(s=>node('code',s.name+' · '+s.ms+' ms · '+s.status)));
+ $('trace').textContent='TraceAI '+b.tracing.traceId+' · Omega '+b.traceId;
+ $('options').replaceChildren();
+ for(const o of p.options){
+  if(!d.choices.includes(o.invoice))continue;
+  const label=node('label'),radio=node('input'),body=node('span'),line=node('span');
+  radio.type='radio';radio.name='invoice';radio.value=o.invoice;radio.checked=choice===o.invoice;
+  radio.onchange=()=>{choice=o.invoice;$('run').disabled=false;$('result').hidden=true;$('status').textContent='Case '+seed+' · Ready to replay'};
+  line.className='line';
+  line.append(node('b',o.invoice),node('b',money(o.remaining)+' → '+money(o.after)));
+  body.append(line,node('em',o.label+' · '+o.reason));
+  label.append(radio,body);
+  $('options').append(label);
+ }
+ $('case').hidden=false;
+}
+function outcome(a){
+ $('revision').textContent='Review packet · Revision '+a.revision;
+ $('summary').textContent=money(a.draftPaise)+' in reminder drafts';
+ $('impact').textContent='Matched to '+choice+'. The agent rechecked '+a.rechecked+' invoices and preserved '+a.preserved+' unrelated decision. Expand a row to inspect its evidence.';
+ $('checks').replaceChildren(node('b',a.restartVerified?'✓ SQLite restart verified':'Restart unverified'),node('b',a.duplicateSafe?'✓ Duplicate blocked':'Duplicate check failed'));
+ $('reports').replaceChildren();
+ for(const r of a.reports){
+  const item=node('details');
+  item.append(node('summary',r.id+' · '+r.customer+' · '+r.decision+' · '+money(r.balance)),
+    node('p','Paid '+money(r.paid)+' · '+score(r)),node('code',r.steps.join(' → ')),node('code',r.traceId));
+  $('reports').append(item);
+ }
+ $('result').hidden=false;
+ $('result').focus({preventScroll:true});
+ $('result').scrollIntoView({block:'nearest'});
+}
+async function run(confirm){
+ if(busy)return;
+ if(!confirm){choice='';$('case').hidden=true}
+ busy=true;$('result').hidden=true;
+ const lock=flag=>document.querySelectorAll('button,input').forEach(b=>b.disabled=flag);
+ lock(true);
+ $('status').className='';
+ $('status').textContent=confirm?'Replaying the case and reopening SQLite…':'Running Omega on a fresh case…';
+ const q=new URLSearchParams({seed});
+ if(confirm)q.set('choice',choice);
+ try{
+  const res=await fetch('/api/demo?'+q,{cache:'no-store',signal:AbortSignal.timeout(60000)});
+  if(!res.ok)throw Error();
+  const d=await res.json();
+  if(d.seed!==seed||!d.choices.length||confirm&&!d.after)throw Error();
+  preview(d);
+  $('status').textContent='Case '+seed+(confirm?' · Replay complete':' · Waiting for evidence');
+  if(confirm)outcome(d.after);
+ }catch{
+  $('status').className='bad';
+  $('status').textContent='Could not verify this run. Retry or open a new case.';
+  $('result').hidden=true;
+  $('new').textContent='New case ↻';
+ }finally{
+  busy=false;lock(false);$('run').disabled=!choice;
+ }
+}
+$('new').onclick=()=>{seed=(seed+Math.floor(Math.random()*99998))%99999+1;run(false)};
+$('run').onclick=()=>run(true);
+run(false);
+</script>
+</html>

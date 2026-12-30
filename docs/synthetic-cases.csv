@@ -1,0 +1,15 @@
+input,expected,response,local_checks_passed,local_checks_total
+paid_dispute,Review,Review,5,5
+unpaid,Draft,Draft,5,5
+due_today,Wait,Wait,5,5
+missing_reference,Review,Review,5,5
+one_paisa,Draft,Draft,5,5
+split_partial,Draft,Draft,5,5
+wrong_payer,Review,Review,5,5
+excess,Review,Review,5,5
+same_customer_hold,Review,Review,5,5
+case_mismatch,Review,Review,5,5
+split_full,Settled,Settled,5,5
+future_partial,Wait,Wait,5,5
+prepaid,Settled,Settled,5,5
+duplicate,Review,Review,5,5

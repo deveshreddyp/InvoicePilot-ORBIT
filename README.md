@@ -10,7 +10,7 @@ Future AGI Hacks · Problem 01, Real business problems · Track 01, Best agent f
 
 ## Run it from a clean checkout
 
-Use **Node.js 24.12+** and npm. Tested on Node 24.24.0. Network access is needed for the dependency install. The default demo runs locally without a key, model download, GPU or cloud account.
+Use **Node.js 24.12 or later in the 24.x line** and npm. Tested on Node 24.24.0. Network access is needed for the dependency install. The default demo runs locally without a key, model download, GPU or cloud account.
 
 ```sh
 git clone https://github.com/deveshreddyp/InvoicePilot-ORBIT.git
@@ -20,6 +20,17 @@ npm start
 ```
 
 Open [the desk](http://127.0.0.1:4173) in a regular browser window. Use fictional records. The app binds only to loopback. It has no outbound messaging or payment integration. The SQLite file is unencrypted. Keep it off shared drives.
+
+### Try the question that changed the result
+
+Choose **New batch → Try ambiguity → Create batch → Run batch**. TX-21 can clear either of two ₹15,000 invoices. The answer cannot come from the amount. Omega compares both outcomes, asks for evidence, holds the payer and keeps working on other customers.
+
+1. Stop the server and start it again, or reload the same browser. Open the receipt review. Both candidate balances are shown. There is no default choice.
+2. Suppose a verified remittance record `BANK-548` names INV-110. Select that invoice and enter this fictional evidence reference. Confirm the choice. With no independent evidence, leave the hold in place.
+3. Resume the batch. INV-110 settles, INV-105 remains outstanding and Cedar still has ₹3,850 due. Total draft balance is ₹18,850. The other four decisions keep their original trace IDs. Download the review packet to inspect the revision.
+4. Repeat on a new batch, choosing INV-105 instead. The other invoice settles. A new decision depends on human evidence, while paise arithmetic remains deterministic.
+
+The server accepts only a current revision and a safe candidate. It reassesses the invoice under a SQLite write lock, updates the original receipt in place, retires affected decisions and saves one evidence event. Exact retries are idempotent. Pending transfers, reversals, ambiguous split payments and unsupported input remain on hold. Changing a selection in the form resets the confirmation.
 
 ### Try to break the agent
 
@@ -42,17 +53,19 @@ The last command checks zero new invoices on a finished batch. For a predictable
 
 ## Where the agent can make a decision
 
-- **Plan and act.** The next unfinished invoice becomes an Omega Core run. A deterministic local provider calls `match_ledger`, then uses that tool's observation to select one of four restricted actions. It can close a paid item, defer a current bill, hold an exception or prepare a draft. The action checks its scope. No generative model decides how much is owed.
-- **Read uncertain notes.** Choose **New batch → Try missing reference**. A small Bernoulli naïve Bayes model trained on 64 fictional English notes highlights possible split payments, reversals and references, with word cues and an abstention option. These hints inform a reviewer. Every unallocated receipt still blocks automatic follow-up for that customer. Correct a verified allocation in a new batch by replacing the null invoice ID and removing the note.
+- **Plan and act.** The next unfinished invoice becomes an Omega Core run. A local policy calls `match_ledger`. Clean items go directly to one of four restricted actions. When a payer has an unallocated note, `compare_allocations` simulates the remaining balance for every viable invoice. Safe alternatives trigger `request_clarification` before `hold`. Blocked notes go straight from comparison to hold. Each extra tool call appears in the trace. It can close a paid item, defer a current bill, hold an exception or prepare a draft. The action checks its scope. No generative model decides how much is owed.
+- **Read uncertain notes.** Choose **New batch → Try missing reference**. A small Bernoulli naïve Bayes model trained on 64 fictional English notes highlights possible split payments, reversals and references, with word cues and an abstention option. These hints inform a reviewer. Every unallocated receipt still blocks automatic follow-up for that customer. The reviewer can resolve a safe match within the same batch. To bound work, up to three unresolved notes per payer are examined together. All other unmatched items keep the payer on hold. If source corrections are needed, start a separate corrected batch.
 - **Keep the human in control.** A finance operator records new evidence and verifies exceptions. Every reminder is a review draft. Sending it and moving funds are outside this application.
 
 ### How it prevents unsupported claims
 
-Integer paise, exact IDs, dates and recorded receipts determine each decision. Disputes, duplicate references, payer mismatches, unresolved receipts and overpayments trigger review. A fixed template restricts reminder wording. An independent reconciliation pass checks invoice identity, payment references, credited amount, balance, decision, ordered actions and exact draft text with Future AGI’s local Agent Learning Kit. A failed or incomplete check blocks the write. A second check at commit time rejects work computed against an older ledger revision.
+Integer paise, exact IDs, dates and recorded receipts determine each decision. Disputes, duplicate references, payer mismatches, unresolved receipts and overpayments trigger review. A fixed template restricts reminder wording. An independent reconciliation pass checks invoice identity, payment references, credited amount, balance, decision, ordered actions and exact draft text with Future AGI’s local Agent Learning Kit. For unallocated receipts it also checks the candidate list and the evidence request, bringing the total to nine. Candidate generation is shared by the guard and the planner, so external scenario tests check the planner independently. A failed or incomplete check blocks the write. A second check at commit time rejects work computed against an older ledger revision.
 
 ## Reproduce the evidence
 
-All 43 automated tests passed on a clean install, including actual process kills and recovery. The [walkthrough page](docs/index.html) reads the recorded local JSON files. To view it locally, serve the docs folder using a static HTTP server. Use the app itself for live tasks.
+The tests include two different process-kill checkpoints and a full clarification replay. The [original submission](https://github.com/deveshreddyp/InvoicePilot-ORBIT/tree/41bb8a41abacc0ba11617f213c78f46e9159438e) and its 77-second walkthrough show the late-payment case. The upgraded review flow adds two possible allocations and a durable human decision.
+
+**Demo scope.** The public exercise runs Omega, TraceAI, ALK and temporary SQLite on generated records. Each request starts a fresh run for the selected seed. A confirmation replays that case, applies the simulated reference, closes and reopens the database, verifies saved decisions, resumes and retries the same answer. Each temporary directory is then removed. The local app demonstrates recovery across actual process termination and supports other fictional ledgers. The public endpoint accepts only a seed and a generated invoice choice.
 
 ```sh
 npm test
@@ -61,17 +74,21 @@ node evaluation.mjs 2430
 node probe.mjs
 ```
 
-- **TraceAI.** [A full five-invoice export](docs/review.json) contains actual Omega run IDs, local FITracer spans, parent links, timings and guard results. Each run has the agent, the match, the selected action and the final check. OpenTelemetry uses a private in-memory exporter. These are local SDK traces. Nothing is sent to a hosted workspace.
+- **TraceAI.** [A full five-invoice export](docs/review.json) contains actual Omega run IDs, local FITracer spans, parent links, timings and guard results. An ordinary invoice has four spans. Investigation and clarification add one span each. OpenTelemetry exports to local memory. The web app and evaluation suite do not send hosted traces.
 - **Regression benchmark.** [The default report](docs/benchmark.json) covers 16 batches of 14 recurring synthetic scenarios. A seeded generator varies dates, IDs, amounts and order. Scenario labels are kept outside the agent. Across 224 invoices the five checks per invoice passed 1,120 times. All six deliberately corrupted outputs were detected. These results measure a bounded synthetic suite. They give no estimate of field accuracy or contest rank.
 - **A failure we fixed.** A mock reader correctly quoted an invoice ID in a pending-transfer note. The [original reader](https://github.com/deveshreddyp/InvoicePilot-ORBIT/blob/e1b3d6775bc9ff9db71101c52878d5f8d4d1c870/remittance.mjs) offered it as a suggestion. The ledger stayed on hold, but even that hint was misleading. The uncertainty filter now abstains before calling the reader. [Two local evaluation checks](docs/pending-transfer.json) went from 0/2 to 2/2. The regression is in `notes.test.mjs`.
 - **Classifier scope.** On 24 additional hand-written intent examples the classifier gave 21 correct hints and abstained on three. It abstained on all 12 ambiguous or instruction-like examples. This is a small, synthetic, English-only check. Ambiguous wording may still fool a classifier.
 - **Optional reader.** An already installed local Ollama instance with `qwen2.5:1.5b` can provide a verbatim quote. Set `PILOT_LOCAL_MODEL=1` before starting the web server. Only a synthetic note and candidate IDs go to loopback. Model failure falls back to manual review. The optional reader was tested with mocked responses. Live model quality is unverified.
 
+### Future AGI platform
+
+Use [the platform guide](PLATFORM.md) to reproduce the isolated 14-case trace export and [dataset](docs/synthetic-cases.csv). The default `node platform.mjs` builds 15 FITracer spans without transmitting them. The optional authenticated exporter only handles the fixed synthetic smoke test. It never exports the interactive ledger, drafts, free-text notes or reviewer evidence. Only a verified workspace record establishes hosted ingestion.
+
 ## Data contract and limits
 
 Use `YYYY-MM-DD` dates, an inclusive `asOf` date and positive integer paise. Use stable customer IDs. Invoice IDs are unique ignoring case. Each structured payment refers to one invoice. Multiple receipts may pay down one invoice. A missing reference takes `"invoice": null` and a nonempty `note` of up to 500 characters. Use up to 200 invoices and 2,000 receipts per batch. HTTP and CLI input are limited to 400,000 characters.
 
-Checkpointing uses the SQLite write-ahead log and a unique batch/invoice pair. An interrupted computation may be retried. Only one active result can exist per pair. An exact retry of a late receipt is idempotent. Recording a late payment applies only to a verified outstanding draft, up to its remaining balance. It retires the old result and appends an audit entry in one transaction. Reconciliation resumes on request. Separate batches are independent. There is no cross-batch deduplication, bank feed, production authentication or customer delivery.
+Checkpointing uses the SQLite write-ahead log and a unique batch/invoice pair. An interrupted computation may be retried. Only one active result can exist per pair. An exact retry of a late receipt is idempotent. Recording a new late payment applies only to a verified outstanding draft, up to its remaining balance. It retires the old result and appends an audit entry in one transaction. Reconciliation resumes on request. Separate batches are independent. There is no cross-batch deduplication, bank feed, production authentication or customer delivery.
 
 ## Project history
 
