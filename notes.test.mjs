@@ -112,3 +112,12 @@ test('unallocated receipt with a customer case variant blocks drafts without cre
     assert.equal(state.done[1].decision,'Settled');
   }finally{db.close()}
 });
+
+test('a pending bank transfer cannot become a suggested allocation even with a real quote',async()=>{
+  const d=sample();
+  d.receipts[0].note='Payment pending for INV-105. Awaiting bank confirmation.';
+  let calls=0;
+  const note=await run(d,()=>{calls++;return {invoice:'INV-105',quote:'for INV-105'}});
+  assert.equal(note.suggestion,undefined);
+  assert.equal(calls,0);
+});

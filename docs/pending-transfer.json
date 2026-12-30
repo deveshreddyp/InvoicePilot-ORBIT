@@ -1,0 +1,25 @@
+{
+  "baselineCommit": "e1b3d6775bc9ff9db71101c52878d5f8d4d1c870",
+  "before": {
+    "note": "Payment pending for INV-105. Awaiting bank confirmation.",
+    "reader": "mock",
+    "suggestion": "INV-105",
+    "calls": 1,
+    "scores": [
+      0,
+      0
+    ],
+    "passed": false
+  },
+  "after": {
+    "note": "Payment pending for INV-105. Awaiting bank confirmation.",
+    "reader": "mock",
+    "suggestion": "withhold",
+    "calls": 0,
+    "scores": [
+      1,
+      1
+    ],
+    "passed": true
+  }
+}

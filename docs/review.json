@@ -1,0 +1,327 @@
+{
+  "batch": "67e5bae3-14af-431c-9e71-57248802ccea",
+  "revision": 1,
+  "asOf": "2026-12-29",
+  "unit": "INR paise",
+  "status": "For review only",
+  "reports": [
+    {
+      "id": "INV-106",
+      "customer": "Meridian",
+      "decision": "Settled",
+      "reason": "Paid in full",
+      "paid": 1200000,
+      "balance": 0,
+      "receipts": [
+        "TX-22"
+      ],
+      "due": "2026-12-18",
+      "paise": 1200000,
+      "notes": [],
+      "traceId": "trace_a2041804-efab-46cc-aeee-b307d66a519e",
+      "steps": [
+        "match_ledger",
+        "close_paid"
+      ],
+      "guard": {
+        "engine": "Future AGI ALK",
+        "metric": "equals",
+        "passed": 7,
+        "total": 7
+      },
+      "tracing": {
+        "traceId": "11cc23fa223bf6cb1e74c85bf27b719c",
+        "spans": [
+          {
+            "name": "InvoicePilot",
+            "spanId": "ba9ce9bb564ed654",
+            "parentSpanId": null,
+            "kind": "AGENT",
+            "status": "OK",
+            "ms": 57.224
+          },
+          {
+            "name": "match_ledger",
+            "spanId": "53ab4b7f31b29120",
+            "parentSpanId": "ba9ce9bb564ed654",
+            "kind": "TOOL",
+            "status": "OK",
+            "ms": 0.119
+          },
+          {
+            "name": "close_paid",
+            "spanId": "e31351028ee350b8",
+            "parentSpanId": "ba9ce9bb564ed654",
+            "kind": "TOOL",
+            "status": "OK",
+            "ms": 0.071
+          },
+          {
+            "name": "check_output",
+            "spanId": "273f0695fc3d98ab",
+            "parentSpanId": "ba9ce9bb564ed654",
+            "kind": "GUARDRAIL",
+            "status": "OK",
+            "ms": 2.231
+          }
+        ]
+      }
+    },
+    {
+      "id": "INV-105",
+      "customer": "Aster",
+      "decision": "Settled",
+      "reason": "Paid in full",
+      "paid": 4200000,
+      "balance": 0,
+      "receipts": [
+        "TX-21",
+        "BANK-303"
+      ],
+      "due": "2026-12-19",
+      "paise": 4200000,
+      "notes": [],
+      "traceId": "trace_10c413df-65b5-4d2e-ac71-d708d54f83f9",
+      "steps": [
+        "match_ledger",
+        "close_paid"
+      ],
+      "guard": {
+        "engine": "Future AGI ALK",
+        "metric": "equals",
+        "passed": 7,
+        "total": 7
+      },
+      "tracing": {
+        "traceId": "56ecc10685d33a039749d68800913c24",
+        "spans": [
+          {
+            "name": "InvoicePilot",
+            "spanId": "077fdf61d2e766cf",
+            "parentSpanId": null,
+            "kind": "AGENT",
+            "status": "OK",
+            "ms": 534
+          },
+          {
+            "name": "match_ledger",
+            "spanId": "1e55cb13103f661d",
+            "parentSpanId": "077fdf61d2e766cf",
+            "kind": "TOOL",
+            "status": "OK",
+            "ms": 0.546
+          },
+          {
+            "name": "close_paid",
+            "spanId": "88c8bd0d7b259bc7",
+            "parentSpanId": "077fdf61d2e766cf",
+            "kind": "TOOL",
+            "status": "OK",
+            "ms": 3.151
+          },
+          {
+            "name": "check_output",
+            "spanId": "5002bf47d50e4bfc",
+            "parentSpanId": "077fdf61d2e766cf",
+            "kind": "GUARDRAIL",
+            "status": "OK",
+            "ms": 4.483
+          }
+        ]
+      }
+    },
+    {
+      "id": "INV-107",
+      "customer": "Nova",
+      "decision": "Review",
+      "reason": "Open dispute",
+      "paid": 0,
+      "balance": null,
+      "receipts": [],
+      "due": "2026-12-22",
+      "paise": 875000,
+      "notes": [],
+      "traceId": "trace_23a08898-79cb-4d39-8596-8fcaedbdc09d",
+      "steps": [
+        "match_ledger",
+        "hold"
+      ],
+      "guard": {
+        "engine": "Future AGI ALK",
+        "metric": "equals",
+        "passed": 7,
+        "total": 7
+      },
+      "tracing": {
+        "traceId": "34abc6aa93f8874bdacb12fb956db5b8",
+        "spans": [
+          {
+            "name": "InvoicePilot",
+            "spanId": "634327cc02c97b69",
+            "parentSpanId": null,
+            "kind": "AGENT",
+            "status": "OK",
+            "ms": 44.163
+          },
+          {
+            "name": "match_ledger",
+            "spanId": "e4701f571272dcc6",
+            "parentSpanId": "634327cc02c97b69",
+            "kind": "TOOL",
+            "status": "OK",
+            "ms": 0.164
+          },
+          {
+            "name": "hold",
+            "spanId": "584d575cad8401cf",
+            "parentSpanId": "634327cc02c97b69",
+            "kind": "TOOL",
+            "status": "OK",
+            "ms": 0.088
+          },
+          {
+            "name": "check_output",
+            "spanId": "0eab3bf6040cdf4e",
+            "parentSpanId": "634327cc02c97b69",
+            "kind": "GUARDRAIL",
+            "status": "OK",
+            "ms": 1.342
+          }
+        ]
+      }
+    },
+    {
+      "id": "INV-108",
+      "customer": "Indigo",
+      "decision": "Wait",
+      "reason": "Within terms",
+      "paid": 0,
+      "balance": 1690000,
+      "receipts": [],
+      "due": "2026-12-31",
+      "paise": 1690000,
+      "notes": [],
+      "traceId": "trace_ed8c2f57-9790-4e93-a83f-98186a74925b",
+      "steps": [
+        "match_ledger",
+        "defer"
+      ],
+      "guard": {
+        "engine": "Future AGI ALK",
+        "metric": "equals",
+        "passed": 7,
+        "total": 7
+      },
+      "tracing": {
+        "traceId": "f9ff98d475add7fce0e30cd9d2f25a8f",
+        "spans": [
+          {
+            "name": "InvoicePilot",
+            "spanId": "e1f323d67207cb2f",
+            "parentSpanId": null,
+            "kind": "AGENT",
+            "status": "OK",
+            "ms": 50.541
+          },
+          {
+            "name": "match_ledger",
+            "spanId": "17c9504b74058162",
+            "parentSpanId": "e1f323d67207cb2f",
+            "kind": "TOOL",
+            "status": "OK",
+            "ms": 0.283
+          },
+          {
+            "name": "defer",
+            "spanId": "4488924e12fa1c44",
+            "parentSpanId": "e1f323d67207cb2f",
+            "kind": "TOOL",
+            "status": "OK",
+            "ms": 0.085
+          },
+          {
+            "name": "check_output",
+            "spanId": "29678efedb189dc1",
+            "parentSpanId": "e1f323d67207cb2f",
+            "kind": "GUARDRAIL",
+            "status": "OK",
+            "ms": 0.647
+          }
+        ]
+      }
+    },
+    {
+      "id": "INV-109",
+      "customer": "Cedar",
+      "decision": "Draft",
+      "reason": "1 day overdue",
+      "paid": 0,
+      "balance": 385000,
+      "receipts": [],
+      "due": "2026-12-28",
+      "paise": 385000,
+      "notes": [],
+      "draft": "Hello, our records as of 2026-12-29 show ₹3,850.00 outstanding on invoice INV-109 (due 2026-12-28). Could you confirm the expected payment date or share a reference if already paid? Thank you.",
+      "traceId": "trace_8122ae64-bbc0-44a0-9738-39e01671814a",
+      "steps": [
+        "match_ledger",
+        "prepare_reminder"
+      ],
+      "guard": {
+        "engine": "Future AGI ALK",
+        "metric": "equals",
+        "passed": 7,
+        "total": 7
+      },
+      "tracing": {
+        "traceId": "995af327b48a28c62092ca1a088e6539",
+        "spans": [
+          {
+            "name": "InvoicePilot",
+            "spanId": "4457cd6c4ee115a3",
+            "parentSpanId": null,
+            "kind": "AGENT",
+            "status": "OK",
+            "ms": 55.922
+          },
+          {
+            "name": "match_ledger",
+            "spanId": "797676a2a7557bad",
+            "parentSpanId": "4457cd6c4ee115a3",
+            "kind": "TOOL",
+            "status": "OK",
+            "ms": 0.112
+          },
+          {
+            "name": "prepare_reminder",
+            "spanId": "2e98dde1a90bbe41",
+            "parentSpanId": "4457cd6c4ee115a3",
+            "kind": "TOOL",
+            "status": "OK",
+            "ms": 19.757
+          },
+          {
+            "name": "check_output",
+            "spanId": "bc0b64774e3bc2b6",
+            "parentSpanId": "4457cd6c4ee115a3",
+            "kind": "GUARDRAIL",
+            "status": "OK",
+            "ms": 0.978
+          }
+        ]
+      }
+    }
+  ],
+  "unallocated": [],
+  "history": [
+    {
+      "invoice": "INV-105",
+      "revision": 1,
+      "receipt": "BANK-303",
+      "decision": "Draft",
+      "reason": "10 days overdue",
+      "traceId": "trace_2d6c696e-4e33-47b9-9fa9-1987ad0f1ab5",
+      "priorBalance": 2700000
+    }
+  ]
+}

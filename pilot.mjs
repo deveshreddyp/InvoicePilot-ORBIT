@@ -1,6 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { runAgent, tool } from '@future-agi/omega-core';
+import { traceWork } from './tracing.mjs';
+import { checkOutput } from './guard.mjs';
 import { inspectNote } from './remittance.mjs';
 
 function requireThat(value, message) {
@@ -60,11 +62,15 @@ export function reconcile(batch, id) {
 
 export function openLedger(path=':memory:',reader=null) {
   const db = new DatabaseSync(path);
-  db.exec(`PRAGMA journal_mode=WAL;
+  db.exec(`PRAGMA busy_timeout=5000;
+    PRAGMA journal_mode=WAL;
     PRAGMA synchronous=FULL;
     CREATE TABLE IF NOT EXISTS batches (id TEXT PRIMARY KEY, payload TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS notes (batch TEXT, position INTEGER, evidence TEXT NOT NULL,
       PRIMARY KEY(batch, position));
+    CREATE TABLE IF NOT EXISTS revisions (
+      batch TEXT, revision INTEGER, receipt TEXT COLLATE NOCASE, audit TEXT NOT NULL,
+      PRIMARY KEY(batch,revision), UNIQUE(batch,receipt));
     CREATE TABLE IF NOT EXISTS results (batch TEXT, invoice TEXT, report TEXT NOT NULL,
       PRIMARY KEY(batch, invoice));`);
   const load = key => {
@@ -72,6 +78,28 @@ export function openLedger(path=':memory:',reader=null) {
     requireThat(row,'Unknown batch');
     return JSON.parse(row.payload);
   };
+  // Never await in a transaction. All external computation happens between snapshots.
+  function atomic(begin, fn) {
+    db.exec(begin);
+    try {
+      const value=fn();
+      db.exec('COMMIT');
+      return value;
+    } catch (e) {
+      if (db.isTransaction) db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+  function snapshot(key) {
+    const data = load(key);
+    const done = db.prepare('SELECT report FROM results WHERE batch=? ORDER BY rowid').all(key)
+      .map(row=>JSON.parse(row.report));
+    const history = db.prepare('SELECT audit FROM revisions WHERE batch=? ORDER BY revision').all(key)
+      .map(row=>JSON.parse(row.audit));
+    const pending=data.invoices.filter(i=>!done.some(x=>x.id===i.id));
+    const orphans=data.receipts.filter(r=>!data.invoices.some(i=>i.id===r.invoice && i.customer===r.customer));
+    return {key,data,done,pending:pending.map(i=>i.id),unallocated:orphans.map(r=>r.id),revision:history.length,history};
+  }
   return {
     create(data) {
       validate(data);
@@ -80,15 +108,38 @@ export function openLedger(path=':memory:',reader=null) {
       return key;
     },
     state(key) {
-      const data = load(key);
-      const done = db.prepare('SELECT report FROM results WHERE batch=? ORDER BY rowid').all(key)
-        .map(row=>JSON.parse(row.report));
-      const pending=data.invoices.filter(i=>!done.some(x=>x.id===i.id));
-      const orphans=data.receipts.filter(r=>!data.invoices.some(i=>i.id===r.invoice && i.customer===r.customer));
-      return {key,data,done,pending:pending.map(i=>i.id),unallocated:orphans.map(r=>r.id)};
+      return atomic('BEGIN',()=>snapshot(key));
+    },
+    recordReceipt(key, r) {
+      requireThat(validId(r?.id) && validId(r.invoice) && validId(r.customer) && money(r.paise)
+        && validDate(r.date) && Object.keys(r).length===5, 'Expected receipt ID, invoice, customer, paise and date.');
+      return atomic('BEGIN IMMEDIATE',()=>{
+        const state=snapshot(key);
+        const {data,done,revision}=state;
+        const duplicate=data.receipts.find(x=>x.id.toUpperCase()===r.id.toUpperCase());
+        if (duplicate) {
+          // Only an exact retry of a previously appended event is idempotent.
+          const prior=db.prepare('SELECT 1 FROM revisions WHERE batch=? AND receipt=?').get(key,r.id);
+          requireThat(prior && Object.keys(r).every(k=>r[k]===duplicate[k]),'Receipt ID already exists.');
+          return state;
+        }
+        const old=done.find(x=>x.id===r.invoice);
+        requireThat(old?.decision==='Draft' && old.customer===r.customer && r.paise<=old.balance,
+          'Check the selected draft, customer and remaining balance.');
+        data.receipts.push(r);
+        validate(data);
+        const updated=reconcile(data,r.invoice);
+        requireThat(updated.balance===old.balance-r.paise, 'The receipt needs manual review.');
+        const audit={invoice:r.invoice,revision:revision+1,receipt:r.id,decision:old.decision,
+          reason:old.reason,traceId:old.traceId,priorBalance:old.balance};
+        db.prepare('INSERT INTO revisions VALUES (?,?,?,?)').run(key,revision+1,r.id,JSON.stringify(audit));
+        db.prepare('UPDATE batches SET payload=? WHERE id=?').run(JSON.stringify(data),key);
+        db.prepare('DELETE FROM results WHERE batch=? AND invoice=?').run(key,r.invoice);
+        return snapshot(key);
+      });
     },
     async step(key) {
-      const {data,pending} = this.state(key);
+      const {data,pending,revision} = this.state(key);
       if (!pending.length) return this.state(key);
       const id = pending[0];
       const inspect=async customer=>{
@@ -104,9 +155,14 @@ export function openLedger(path=':memory:',reader=null) {
         }
         return notes;
       };
-      const result = await processOne(data,id,inspect);
-      // One atomic insert is both the work product and checkpoint. No outbound effects.
-      db.prepare('INSERT OR IGNORE INTO results VALUES (?,?,?)').run(key,id,JSON.stringify(result));
+      const result = await traceWork(id, async span => {
+        const result = await processOne(data,id,inspect,span);
+        result.guard = await span('check_output', () => checkOutput(data,result));
+        return result;
+      });
+      // An older worker must never resurrect a retired reminder after a late receipt.
+      db.prepare(`INSERT OR IGNORE INTO results SELECT ?,?,?
+        WHERE (SELECT count(*) FROM revisions WHERE batch=?)=?`).run(key,id,JSON.stringify(result),key,revision);
       return this.state(key);
     },
     close:()=>db.close()
@@ -115,27 +171,27 @@ export function openLedger(path=':memory:',reader=null) {
 
 // Local policy provider uses the previous Omega tool observation to choose a safe action.
 // It has no network access, secrets or ability to write arbitrary messages.
-async function processOne(data,id,inspect) {
+async function processOne(data,id,inspect,span) {
   let verified, record;
   const action = {Review:'hold',Settled:'close_paid',Wait:'defer',Draft:'prepare_reminder'};
   const tools = [tool({name:'match_ledger',description:'Match invoice to evidence and check for exceptions.',
-    inputSchema:{id:'string'},execute: async args=>{
+    inputSchema:{id:'string'},execute: args=>span('match_ledger',async()=>{
       requireThat(args.id===id,'Invoice out of scope');
       verified = reconcile(data,id);
       verified.notes=await inspect(verified.customer);
       // Keep raw notes out of the decision provider.
       return {id,decision:verified.decision};
-    }})];
+    })})];
   for (const [decision, name] of Object.entries(action)) {
     tools.push(tool({name,description:'Record '+decision+' for a verified invoice.',inputSchema:{id:'string'},
-      execute:args=>{
+      execute:args=>span(name,async()=>{
         requireThat(args.id===id && verified?.decision===decision && !record,'Unsafe decision');
         record = {...verified};
         if (decision==='Draft') record.draft = 'Hello, our records as of '+data.asOf+' show '+
           currency(verified.balance)+' outstanding on invoice '+id+' (due '+verified.due+
           '). Could you confirm the expected payment date or share a reference if already paid? Thank you.';
         return {id,decision};
-      }}));
+      })}));
   }
   const policy = {
     id:'local-reconciliation',supports:['text'],billing:'free',

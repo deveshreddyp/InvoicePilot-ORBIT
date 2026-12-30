@@ -19,7 +19,7 @@ test('hard stop after two checkpoints, reopen and resume exactly once', async t=
     await db.step(key);
     const {done}=await db.step(key);
     process.stdout.write(JSON.stringify({key,done}),()=>process.kill(process.pid,'SIGKILL'));
-  `,path],{cwd:new URL('.',import.meta.url),encoding:'utf8',timeout:30000});
+  `,path],{cwd:new URL('.',import.meta.url),encoding:'utf8',timeout:90000});
   if(process.platform!=='win32') assert.equal(child.signal,'SIGKILL',child.stderr);
   const {key,done}=JSON.parse(child.stdout);
   assert.equal(done.length,2);

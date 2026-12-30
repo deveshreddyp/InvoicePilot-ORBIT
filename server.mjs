@@ -25,13 +25,15 @@ http.createServer(async (req,res)=>{
       return res.end(page);
     }
     if(req.method==='GET' && req.url==='/example') return send(200,example);
-    if(post && req.url==='/batches'){
+    const event=/^\/batches\/([0-9a-f-]{36})\/receipts$/.exec(req.url);
+    if(post && (req.url==='/batches'||event)){
       let body='';
       req.setEncoding('utf8');
       for await(const chunk of req){
         body+=chunk;
         if(body.length>400000) return send(413,{error:'Ledger is too large'});
       }
+      if(event) return send(200,ledger.recordReceipt(event[1],JSON.parse(body)));
       return send(201,ledger.state(ledger.create(JSON.parse(body))));
     }
     const route=/^\/batches\/([0-9a-f-]{36})(\/step)?$/.exec(req.url);

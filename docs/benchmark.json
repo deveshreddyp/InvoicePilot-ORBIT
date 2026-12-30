@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "evaluator": "@future-agi/agent-learning-kit LocalEvaluator.equals",
+  "data": "synthetic, offline, no LLM calls",
+  "seed": 20261230,
+  "batches": 16,
+  "invoices": 224,
+  "receipts": 224,
+  "uniqueOmegaTraces": 224,
+  "datasetSha256": "a2806718947c32dcbaaf28de26ab4f674e368f704fa96fd93275dcc21f17a398",
+  "expectedDecisions": {
+    "Draft": 48,
+    "Settled": 32,
+    "Wait": 32,
+    "Review": 112
+  },
+  "passedByMetric": {
+    "decision": 224,
+    "paid": 224,
+    "balance": 224,
+    "steps": 224,
+    "draft": 224
+  },
+  "failedChecks": 0,
+  "firstFailures": [],
+  "negativeControls": {
+    "total": 6,
+    "detected": 6,
+    "missed": []
+  }
+}

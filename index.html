@@ -1,149 +1,494 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>InvoicePilot · ORBIT</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>InvoicePilot · Reconciliation desk</title>
 <link rel="icon" href="data:,">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6f8;font:15px/1.55 system-ui,sans-serif;color:#19293c}
-header{background:#122739;color:white}nav,main{max-width:1160px;padding:0 4%;margin:auto}
-nav,.line,.bar,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-nav{height:76px}nav strong{display:flex;align-items:center;gap:10px;font-size:20px;letter-spacing:-.7px}
-nav span{color:#8fe7c8;font-size:13px}svg{width:32px;height:32px}main{padding-block:36px}
-h1,h2,p,h3{margin:0}h1{font-size:clamp(27px,4vw,36px);letter-spacing:-1.4px;line-height:1.25;margin-bottom:6px}
-h2{font-size:18px;letter-spacing:-.5px}h3,small{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:#627183;font-weight:700}
-p,footer{color:#536479;font-size:14px}button{font:inherit;cursor:pointer;border:1px solid #d5dde3;border-radius:9px;background:white;color:inherit;font-weight:600;padding:10px 16px}
-button:disabled{opacity:.65;cursor:default}button:hover:enabled{filter:brightness(.96)}
-#run{background:#086554;color:white;border-color:#086554;min-width:130px}
-.stats,.workspace{display:grid;gap:16px;margin-top:24px;grid-template-columns:repeat(3,1fr)}
-section,dialog{border:1px solid #dae2e8;border-radius:15px;background:white;padding:20px;box-shadow:0 2px 3px #10263704}
-.stats b{display:block;font-size:26px;letter-spacing:-1px;font-variant-numeric:tabular-nums}
-.workspace{grid-template-columns:1.5fr 1fr;align-items:start;margin-top:16px}
-progress{width:100%;height:7px;accent-color:#09826d;margin:12px 0 16px;display:block}
-.row{display:grid;grid-template-columns:1fr auto 87px;gap:16px;align-items:center;width:100%;text-align:left;border:1px solid transparent;padding:13px 10px;font-size:14px}
-.row+button{margin-top:3px}.row[aria-pressed=true]{background:#effaf6;border-color:#a8d5c8}.row span{overflow-wrap:anywhere;min-width:0}
-.row em{color:#5c6978;display:block;font:12px/1.6 monospace}.pill{border-radius:7px;padding:5px 7px;text-align:center;font-size:12px;background:#eff2f6;color:#546375;font-weight:600}
-.Draft{background:#d8f2e8;color:#00654f}.Review{background:#fff0cf;color:#8d5101}.Settled{background:#e2efff;color:#2754a4}
-#evidence{overflow-wrap:anywhere}.detail{padding:16px 0;border-bottom:1px solid #e4e9ed}.line{margin:6px 0;font-size:14px}
-.paper{margin:12px 0;background:#f4f8fa;border-left:3px solid #0d957b;padding:14px;font-size:14px}
-code{font-size:12px;color:#396675;display:block;margin:8px 0}footer{margin-top:18px;font-size:12px}
-dialog{width:min(600px,94vw);color:inherit}dialog::backdrop{background:#10263770}textarea{width:100%;height:46vh;margin:16px 0;padding:12px;font:13px/1.5 monospace;border:1px solid #bbc7d1;border-radius:8px}
-[role=alert]{color:#a03717;overflow-wrap:anywhere;margin-top:8px}
-@media(max-width:800px){.workspace{grid-template-columns:1fr}.stats{gap:6px}.stats section{padding:12px}.stats b{font-size:19px}small{letter-spacing:.3px;font-size:10px}.row{gap:8px;grid-template-columns:1fr auto 68px;padding:12px 5px}section{padding:15px}.stats{grid-template-columns:1fr 1fr}.stats section:first-child{grid-column:1/-1}nav span{font-size:11px}}
-</style></head>
+:root{--bg:#f5f7f8;--ink:#172936;--sub:#586a78;--rule:#e1e7eb;--green:#066d56;--mint:#edf9f4;--muted:#f2f5f7;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,3vw,34px);letter-spacing:-1.25px;line-height:1.2;font-weight:680}
+h2{font-size:18px;letter-spacing:-.48px;line-height:1.35}
+h3{font-size:14px;letter-spacing:-.15px}
+p,.muted,footer{color:var(--sub)}
+small{font-size:12px;color:var(--sub)}
+button,input,textarea{font:inherit;color:inherit}
+button{display:inline-flex;gap:8px;align-items:center;justify-content:center;background:#fff;border:1px solid #ced8de;border-radius:9px;padding:10px 15px;min-height:42px;font-weight:600;cursor:pointer;box-shadow:0 1px 2px #192d3809;transition:background .14s,border-color .14s}
+button:enabled:hover{background:#f6fafb;border-color:#90a5af}
+button:disabled{cursor:default;color:#687987;background:var(--muted);border-color:var(--rule);box-shadow:none}
+button.primary:enabled{background:var(--green);color:white;border-color:var(--green)}
+button.primary:enabled:hover{background:#045440}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #2e8dce;outline-offset:2px}
+svg{flex:none;width:18px;height:18px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle}
+[hidden]{display:none!important}
+.wrap{width:min(1220px,92%);margin-inline:auto}
+.bar,.inline,.pair,footer{display:flex;gap:10px;align-items:center}
+.bar,.pair,footer{justify-content:space-between}
+.bar,footer{flex-wrap:wrap}
+header{background:white;border-bottom:1px solid var(--rule)}
+header .wrap{height:70px}
+.brand{font-size:21px;font-weight:720;letter-spacing:-.9px}
+.logo{width:36px;height:36px}
+.engine,.guard{color:#4d6170;font-size:13px;font-weight:500;gap:7px}
+.guard{border-left:1px solid var(--rule);padding-left:18px;margin-left:8px}
+.guard svg{color:var(--green)}
+.dot,.pill:before{display:inline-block;content:'';border-radius:50%;width:7px;height:7px;flex:none;background:currentColor}
+.dot{color:#0c9a71;box-shadow:0 0 0 4px #e6f7f0;margin-right:4px}
+main{padding:32px 0}
+#meta{margin-top:7px}
+#run{min-width:127px}
+#run.running{background:#fff;border-color:#8fb3a8;color:var(--green)}
+.panel,dialog{border-radius:15px;background:#fff;border:1px solid #dce4e8;box-shadow:0 2px 4px #10263704,0 1px 2px #10263703;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:24px;padding:21px 0}
+.stat{padding:0 clamp(16px,2vw,27px);min-width:0}
+.stat+.stat{border-left:1px solid var(--rule)}
+.stat .inline{color:var(--sub);gap:8px;font-size:13px;font-weight:550}
+.stat svg{color:#527087}
+.stat b{display:block;font-size:clamp(21px,2vw,28px);line-height:1.22;letter-spacing:-.85px;margin:10px 0 4px;overflow-wrap:anywhere}
+.stat b.compact{font-size:18px;letter-spacing:-.5px}
+.stat:nth-child(3) :is(svg,b){color:var(--green)}
+.stat:nth-child(4) svg{color:#ab691c}
+.stat small{display:block}
+.workspace{display:grid;grid-template-columns:minmax(0,1.67fr) minmax(355px,1fr);gap:20px;margin-top:20px;align-items:start}
+.queue{overflow:hidden}
+.queue-head{padding:21px 23px 16px}
+#counter{font-size:13px}
+progress{display:block;appearance:none;border:none;background:#e9eef1;border-radius:5px;height:5px;width:100%;margin-top:15px;overflow:hidden;color:var(--green)}
+progress::-webkit-progress-bar{background:#e9eef1}
+progress::-webkit-progress-value{background:#159271;border-radius:4px;transition:width .22s}
+progress::-moz-progress-bar{background:#159271;border-radius:4px}
+.columns,.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(85px,.83fr) minmax(110px,1fr) 87px 15px;gap:14px;text-align:left;align-items:center;padding-inline:23px}
+.columns{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.7px;color:var(--sub);padding-block:11px;background:#f9fafb;border-block:1px solid var(--rule)}
+.right{text-align:right}
+#rows{max-height:465px;overflow:auto;scrollbar-width:thin}
+.row{border-radius:0;width:100%;border:0;border-bottom:1px solid var(--rule);padding-block:15px;font-weight:550;box-shadow:none}
+.row:enabled:hover{border-color:var(--rule);background:#f6f9fb}
+.row[aria-pressed=true],.row[aria-pressed=true]:hover{background:var(--mint);box-shadow:inset 3px 0 var(--green)}
+.row:focus-visible{outline-offset:-3px}
+.row span{overflow-wrap:anywhere;min-width:0}
+.row .name{display:block;line-height:1.4}
+.row .id{display:block;color:var(--sub);font-size:12px;font-weight:400;margin-top:2px}
+.row .due{font-size:13px;color:var(--sub);font-weight:400}
+.row .right{font-size:14px;letter-spacing:-.15px;padding-right:6px}
+.columns .right{padding-right:6px}
+.row svg{width:15px;color:#899aa5}
+.row[aria-pressed=true] svg{color:var(--green)}
+.avatar{height:35px;width:35px;flex:none;display:grid;place-items:center;border-radius:10px;background:#d7efe8;color:#106d5a;font-weight:650}
+.row:nth-child(5n+2) .avatar{background:#e8e5fb;color:#6251a4}
+.row:nth-child(5n+3) .avatar{background:#fce9df;color:#a34f27}
+.row:nth-child(5n+4) .avatar{background:#dfeafb;color:#335ba4}
+.row:nth-child(5n+5) .avatar{background:#f5e3ed;color:#984c74}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:20px;justify-self:start;white-space:nowrap;font-weight:550;font-size:12px;background:#edf1f4;color:#526371}
+.pill:before{width:6px;height:6px}
+.Draft{background:#d8f3e7;color:#006246}
+.Review{background:#fff0d0;color:#8c4c00}
+.Settled{background:#e2efff;color:#2159a1}
+.Wait{background:#eee9fa;color:#6448a1}
+.Recheck{background:#fff1d6;color:#905907}
+#orphan:not(:empty){padding:12px 22px;color:#864d04;background:#fff8ea;overflow-wrap:anywhere}
+.queue-foot{padding:14px 23px;font-size:12px;color:var(--sub)}
+.queue-foot svg{width:15px}
+#evidence{padding:21px 23px;scroll-margin-top:12px;overflow-wrap:anywhere}
+.kicker{font-size:11px;font-weight:650;letter-spacing:1px;text-transform:uppercase;color:var(--sub)}
+.identity{padding:15px 0 14px}
+.identity h2{font-size:21px}
+.identity small{font-size:13px}
+.pair{font-size:13px;margin-block:9px;align-items:baseline}
+.pair strong{text-align:right;font-weight:600;min-width:0}
+.pair p{flex:none}
+.balance{padding-top:12px;border-top:1px solid var(--rule);margin-top:13px}
+.balance strong{font-size:17px;letter-spacing:-.35px}
+.callout,.note,.draft{border-radius:11px;margin-top:15px;padding:15px;font-size:13px}
+.callout{background:#eff8f5;color:#0e5344;border:1px solid #d9ede6}
+.callout p{color:#3b655d;margin-top:5px}
+.largeIcon{width:63px;height:63px;float:right;margin:0 0 7px 10px}
+.callout .inline{gap:7px}
+.note{background:#fff8ed;border:1px solid #f5e5c7}
+.note>*+*,.draft>*+*{margin-top:7px}
+.note blockquote{margin:8px 0;padding-left:10px;border-left:2px solid #ebc283;white-space:pre-wrap;unicode-bidi:plaintext}
+.draft{background:#f6f8fa;border:1px solid var(--rule);font-size:13px;line-height:1.55}
+.draft small{display:block}
+.reason{margin-top:11px;color:var(--sub);font-size:13px}
+#recordPayment,.callout button{width:100%;color:var(--green);margin-top:14px}
+.trace,#history:not(:empty){border-top:1px solid var(--rule);margin-top:17px;padding-top:15px}
+code{display:block;margin-top:6px;font:11.5px/1.5 var(--mono);overflow-wrap:anywhere;color:#485e6d}
+.trace h3 svg{width:16px;color:var(--green)}
+.trace h3{font-size:13px;gap:7px}
+#history article{background:var(--muted);padding:10px 13px;border-radius:9px;margin-top:9px;font-size:13px}
+#history .inline{gap:6px}
+#history button{min-height:30px;padding:5px 10px;font-size:12px}
+#proof h3{margin-top:17px}
+#proof .pair{border-bottom:1px solid var(--rule);padding:8px 0;font-size:13px}
+#proof h2,#proof strong{overflow-wrap:anywhere}
+#proof .ok{color:var(--green);background:var(--mint);padding:12px;border-radius:10px}
+#proof code{font-size:12px}
+#proof .pair code{font-size:13px;margin:0}
+#proof .pair strong{white-space:nowrap}
+#traceButton,#export{min-height:30px;padding:6px 10px;font-size:12px;gap:5px}
+#traceButton{margin-top:9px;display:flex;color:var(--green)}
+footer{margin:17px 0 0;font-size:12px}
+footer svg{width:15px}
+footer .inline{gap:6px}
+dialog{width:min(630px,94vw);color:inherit;padding:24px;max-height:90dvh}
+dialog::backdrop{background:#132b3a66;backdrop-filter:blur(3px)}
+dialog p{margin:10px 0;font-size:13px}
+dialog h2{font-size:21px}
+dialog .bar:last-child{margin-top:16px}
+textarea,input{border:1px solid #c9d4da;background:#fcfdfe;border-radius:8px;width:100%;padding:10px 12px}
+textarea{height:min(43vh,430px);font:13px/1.5 var(--mono);resize:vertical;margin-top:10px}
+#paymentDialog{width:min(455px,94vw)}
+label{display:block;font-weight:550;font-size:13px;margin-top:14px}
+input{display:block;margin-top:6px;font-size:15px;font-weight:400;min-width:0}
+[role=alert]:not(:empty){background:#fff2eb;border:1px solid #f6d4c2;border-radius:8px;color:#942f12;padding:10px 14px;overflow-wrap:anywhere;margin-top:13px}
+@media(max-width:1060px){.workspace{grid-template-columns:minmax(0,1.5fr) minmax(314px,1fr);gap:15px}.row,.columns{gap:9px;padding-inline:15px;grid-template-columns:minmax(0,1fr) 78px minmax(93px,1fr) 79px 12px}.row .avatar{display:none}.row .right{font-size:13px}#evidence,.queue-head{padding:17px}.stat .inline{gap:5px}}
+@media(max-width:880px){.workspace{grid-template-columns:minmax(0,1fr)}.row .avatar{display:grid}.stat b{font-size:20px}.stat .inline{font-size:12px}.stat{padding-inline:13px}.stat svg{display:none}main{padding:24px 0}}
+@media(max-width:680px){.wrap{width:92%}header .wrap{height:58px}.brand{font-size:19px;gap:7px}.logo{height:31px;width:31px}.engine{font-size:12px}.guard{display:none}.heading{gap:16px}.heading>.inline{width:100%}.heading button{flex:1}#meta{font-size:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:0;margin-top:16px}.stat{padding:14px}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--rule)}.stat b{margin:6px 0 2px;letter-spacing:-.45px}.stat small{font-size:11px}.workspace{margin-top:14px}.columns,.row{grid-template-columns:minmax(0,1fr) minmax(92px,.85fr) 75px;gap:9px;padding-inline:14px}.row svg,.due{display:none}.row .right,.columns .right{padding:0}.row .name{font-size:13px}.row .id{font-size:11px}.row .inline{gap:7px}.row .avatar{width:28px;height:30px;font-size:12px}.pill{padding:4px 7px;gap:4px;font-size:11.5px}.columns{font-size:10px}.queue-foot{padding:12px 14px;gap:4px}.queue-head{padding:16px 14px}.queue-head h2{font-size:16px}#counter{font-size:12px}.row{padding-block:13px}dialog{padding:18px}dialog button{font-size:13px;padding:8px 11px}dialog input{font-size:16px}footer{gap:4px}.stat b.compact{font-size:15px}}
+@media(max-width:400px){.row .avatar{display:none}.row,.columns{gap:6px;padding-inline:11px}.row .right{font-size:12px}.stat{padding:12px}.stat b{font-size:18px}.heading button{font-size:13px}.engine{font-size:11px}.row .id{font-size:11px}}
+</style>
+</head>
 <body>
-<header><nav><strong><svg viewBox="0 0 32 32" fill="none" stroke="#7ce1c0" stroke-width="2.3"><circle cx="16" cy="16" r="11"/><ellipse cx="16" cy="16" rx="16" ry="6" transform="rotate(-40 16 16)"/><circle cx="27" cy="6" r="2.5" fill="#7ce1c0"/></svg>InvoicePilot</strong><span>● &nbsp; Omega · Local mode</span></nav></header>
-<main>
-<div class="bar"><div><h1>Reconciliation desk</h1><p id="meta">Loading sample ledger…</p></div>
-<div class="bar"><button id="edit" disabled>New batch</button><button id="run" disabled>Run batch</button></div></div>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h4"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 3l4 2 4-2 4 2 4-2v18l-4-2-4 2-4-2-4 2zM8 10h8M8 14h5"/></symbol>
+<symbol id="i-draft" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3v.1"/></symbol>
+<symbol id="i-guard" viewBox="0 0 24 24"><path d="M12 2 4 5v7q0 6 8 10 8-4 8-10V5zM9 12l2 2 4-5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11" stroke-width="2.3"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-add" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke-width="2"/></symbol>
+<symbol id="i-trace" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+<symbol id="i-stack" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/></symbol>
+<symbol id="i-preview" viewBox="0 0 64 64">
+<g transform="rotate(-12 32 32)"><rect x="7" y="10" width="34" height="43" rx="5" stroke="#8bc6b1" fill="#cce9df"/></g>
+<g transform="rotate(6 32 32)"><rect x="17" y="6" width="36" height="47" rx="5" fill="white" stroke="#56a58d"/>
+<path d="M24 16h15M24 24h22M24 31h22M24 38h10" stroke="#67af99" stroke-width="2.5"/></g>
+<circle cx="48" cy="46" r="12" fill="#08775c" stroke="#eff8f5" stroke-width="3"/><path d="m43 46 3 3 7-7" stroke="white" stroke-width="2.5"/>
+</symbol>
+</defs>
+</svg>
+<header><div class="wrap bar">
+<div class="brand inline"><svg class="logo" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="11" fill="#076853" stroke="none"/><path d="M6 18 31 7 21 31l-4-10z" fill="#fff" stroke="none"/><path d="m17 21 10-10-12 9-2 8 5-5z" fill="#89e4c6" stroke="none"/></svg>InvoicePilot</div>
+<div class="inline"><span class="engine inline"><i class="dot"></i>Omega · Local mode</span><span class="guard inline"><svg aria-hidden="true"><use href="#i-guard"/></svg>Synthetic data only</span></div>
+</div></header>
+<main class="wrap">
+<div class="bar heading">
+<div><h1>Reconciliation desk</h1><p id="meta">Loading sample ledger…</p></div>
+<div class="inline"><button id="edit" disabled><svg aria-hidden="true"><use href="#i-add"/></svg>New batch</button><button id="run" class="primary" disabled>Run batch</button></div>
+</div>
 <p role="alert" id="error"></p>
-<div class="stats"><section><small>Balance in drafts</small><b id="amount">—</b></section><section><small>Drafts prepared</small><b id="drafts">—</b></section><section><small>Needs review</small><b id="holds">—</b></section></div>
-<div class="workspace"><section><div class="bar"><h2>Invoice queue</h2><p id="counter" aria-live="polite"></p></div>
-<progress id="meter" value="0" max="1"></progress><div id="rows"></div><p id="orphan"></p></section>
-<section id="evidence"></section></div>
-<footer><span>ORBIT &nbsp; / &nbsp; Synthetic data only · No emails sent</span><span id="saved"></span></footer>
-<dialog id="dialog"><div class="bar"><h2>New ledger</h2><button id="notes">Try missing reference</button><button id="reset">Load sample</button></div>
-<p>Use fictional records. Enter INR amounts in integer paise. Starting a new batch replaces your active view.</p>
-<textarea spellcheck="false" id="input" aria-label="Ledger JSON"></textarea><p role="alert" id="invalid"></p>
-<div class="bar"><button id="cancel">Cancel</button><button id="save">Create batch</button></div></dialog>
+<div class="stats panel">
+<div class="stat"><span class="inline"><svg aria-hidden="true"><use href="#i-doc"/></svg>Invoiced</span><b id="gross">—</b><small id="invoiceCount"></small></div>
+<div class="stat"><span class="inline"><svg aria-hidden="true"><use href="#i-receipt"/></svg>Recorded receipts</span><b id="received">—</b><small id="receiptCount"></small></div>
+<div class="stat"><span class="inline"><svg aria-hidden="true"><use href="#i-draft"/></svg>Balance in drafts</span><b id="amount">—</b><small><span id="drafts">—</span> <span id="draftLabel">drafts prepared</span></small></div>
+<div class="stat"><span class="inline"><svg aria-hidden="true"><use href="#i-alert"/></svg>Needs review</span><b id="holds">—</b><small id="pending"></small></div>
+</div>
+<div class="workspace">
+<section class="queue panel" aria-label="Invoice queue">
+<div class="queue-head"><div class="bar"><h2>Invoice queue</h2><p id="counter" aria-live="polite"></p></div>
+<progress id="meter" value="0" max="1" aria-label="Reconciled invoices"></progress></div>
+<div class="columns" aria-hidden="true"><span>Customer</span><span class="due">Due date</span><span class="right">Invoice total</span><span>Decision</span><span></span></div>
+<div id="rows"></div><p id="orphan"></p>
+<div class="bar queue-foot"><div class="inline"><svg aria-hidden="true"><use href="#i-stack"/></svg><span id="saved"></span></div><span id="revision"></span><button id="export" hidden>Export review</button></div>
+</section>
+<section id="evidence" class="panel" aria-label="Decision evidence">
+<div id="current"></div>
+<div id="history"></div>
+</section>
+</div>
+<footer><span class="inline"><svg aria-hidden="true"><use href="#i-guard"/></svg>Simulation only · No emails sent or money moved</span><span>ORBIT · InvoicePilot</span></footer>
+<dialog id="proof" aria-labelledby="proofTitle">
+<div class="bar"><h2 id="proofTitle">Run evidence</h2><button id="closeProof">Close</button></div>
+<div id="proofContent"></div></dialog>
+<dialog id="dialog" aria-labelledby="newTitle">
+<h2 id="newTitle">New ledger</h2>
+<p>Use fictional records and enter INR amounts in integer paise. A new batch replaces the active view.</p>
+<div class="inline"><button id="reset">Load sample</button><button id="notes">Try missing reference</button></div>
+<textarea spellcheck="false" id="input" aria-label="Ledger JSON"></textarea>
+<p role="alert" id="invalid"></p>
+<div class="bar"><button id="cancel">Cancel</button><button class="primary" id="save">Create batch</button></div>
+</dialog>
+<dialog id="paymentDialog" aria-labelledby="receiptTitle">
+<h2 id="receiptTitle">Record payment</h2>
+<p id="paymentFor"></p>
+<p>Record a fictional receipt in this local ledger. This retires the draft and queues the invoice for another check. No funds will move.</p>
+<form id="paymentForm">
+<label>Receipt ID<input id="receiptId" type="text" required maxlength="36" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,35}" autocomplete="off"></label>
+<label>Payment amount (INR)<input id="paymentAmount" required type="text" inputmode="decimal" autocomplete="off"></label>
+<label>Receipt date<input id="paymentDate" type="date" min="2000-01-01" required></label>
+<p role="alert" id="paymentError"></p>
+<div class="bar"><button type="button" id="paymentCancel">Cancel</button><button type="submit" class="primary" id="savePayment">Confirm payment</button></div>
+</form></dialog>
 </main>
 <script>
+'use strict';
 const $=id=>document.getElementById(id);
-const fmt=n=>n==null?'On hold':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n/100);
-let state,example,selected,active=false,busy=false;
+const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
+const date=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const fmt=n=>n==null?'On hold':money.format(n/100);
+const day=s=>date.format(new Date(s));
+const count=(n,word)=>n+' '+word+(n===1?'':'s');
+let state,example,selected,receiptFor,active=false,busy=false,wake;
+function node(tag,text='',cls=''){
+  const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el;
+}
+function icon(name,cls=''){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
+  svg.setAttribute('aria-hidden','true');if(cls)svg.setAttribute('class',cls);
+  use.setAttribute('href','#i-'+name);svg.append(use);return svg;
+}
+function read(key){try{return localStorage.getItem(key)}catch{return null}}
+function save(key,value){try{localStorage.setItem(key,value)}catch{$('error').textContent='Browser storage unavailable. Keep this tab open to preserve access to the batch.'}}
 async function api(url,payload){
-  const r=await fetch(url,payload===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  const result=await r.json();
-  if(!r.ok)throw Error(result.error);
+  const res=await fetch(url,payload===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const result=await res.json();
+  if(!res.ok)throw Error(result.error||'Request failed');
   return result;
 }
-function node(tag,text,cls){
-  const el=document.createElement(tag);el.textContent=text||'';if(cls)el.className=cls;return el;
+const batchUrl=()=>'/batches/'+encodeURIComponent(state.key);
+const prior=id=>(state.history||[]).filter(x=>x.invoice===id);
+const statusOf=(id,report)=>report?.decision||(prior(id).length?'Recheck':'Queued');
+function choose(id){
+  selected=id;
+  if(state.key)save('pilotSelection',id);
+  render();
+  if(matchMedia('(max-width:880px)').matches)$('evidence').scrollIntoView({block:'start'});
 }
 function showDetails(){
-  const box=$('evidence'),item=state.data.invoices.find(x=>x.id===selected),report=state.done.find(x=>x.id===selected);
-  const pair=(label,value)=>{const row=node('div','','line');row.append(node('p',label),node('strong',value));box.append(row)};
-  box.replaceChildren(node('h3','Decision evidence'),node('h2',item.id+' · '+item.customer));
-  pair('Due date',item.due);pair('Invoiced',fmt(item.paise));
-  if(!report){box.append(node('p','Waiting for reconciliation. Select a completed invoice to see its receipts and local trace.','paper'));return}
-  pair('Matched payments',fmt(report.paid));pair('Balance',fmt(report.balance));
-  pair('Receipt references',report.receipts.join(', ')||'None');
-  box.append(node('div',report.decision+' · '+report.reason,'pill '+report.decision));
-  for(const note of report.notes||[]){
-    const card=node('div','','paper');
-    card.append(node('h3','Unallocated · '+note.receipt+' · '+fmt(note.paise)),node('div',note.note));
-    if(note.suggestion)card.append(node('strong','Suggested invoice '+note.suggestion),node('div','“'+note.quote+'”'));
-    card.append(node('p',note.reason));
-    box.append(card);
+  const box=$('current'),item=state.data.invoices.find(x=>x.id===selected),report=state.done.find(x=>x.id===selected);
+  const status=statusOf(selected,report),history=prior(selected);
+  function pair(label,value,cls=''){
+    const row=node('div','','pair '+cls);row.append(node('p',label),node('strong',value));box.append(row);
   }
-  if(report.draft)box.append(node('div',report.draft,'paper'),node('p','Draft only · Requires human approval'));
-  box.append(node('h3','Local Omega trace','detail'),node('code',report.steps.join(' → ')),node('code',report.traceId));
+  const title=node('div','','bar'),identity=node('div','','identity');
+  title.append(node('span','Decision evidence','kicker'),node('span',status,'pill '+status));
+  identity.append(node('h2',item.customer),node('small',item.id));
+  box.replaceChildren(title,identity);
+  pair('Due date',day(item.due));pair('Invoiced',fmt(item.paise));
+  if(!report){
+    const refs=state.data.receipts.filter(r=>r.invoice===item.id);
+    pair('Receipt references',refs.map(x=>x.id).join(', ')||'None');
+    if(item.disputed)pair('Dispute','Open');
+    const card=node('div','','callout');
+    if(history.length){
+      card.append(node('h3','Payment recorded'),node('p',active?'Checking the updated ledger.':'The previous decision is retired. Resume the batch to check the new balance.'));
+      if(!active&&!busy){
+        const resume=node('button','Resume batch');resume.onclick=()=>$('run').click();card.append(resume);
+      }
+    }else{
+      card.append(icon('preview','largeIcon'),node('h3',active?'Checking invoices':state.done.length?'Waiting for a check':'Ready to reconcile'),
+        node('p',active?'Each decision is saved locally as the batch runs.':state.done.length?'Resume to check the remaining invoices.':'Run the batch to match receipts, flag exceptions and draft reminders for overdue balances.'));
+    }
+    box.append(card);
+  }else{
+    pair('Matched payments',fmt(report.paid));pair('Receipt references',report.receipts.join(', ')||'None');
+    pair('Balance',fmt(report.balance),'balance');
+    box.append(node('p',report.decision+' · '+report.reason,'reason'));
+    for(const note of report.notes||[]){
+      const card=node('div','','note');
+      card.append(node('h3','Unallocated · '+note.receipt+' · '+fmt(note.paise)),node('blockquote',note.note));
+      if(note.triage)card.append(node('strong','Local classifier · '+note.triage.label),node('p',note.triage.evidence));
+      if(note.suggestion)card.append(node('strong','Suggested invoice '+note.suggestion),node('blockquote',note.quote));
+      card.append(node('p',note.reason));box.append(card);
+    }
+    if(report.draft){
+      const draft=node('div','','draft');
+      draft.append(node('h3','Reminder draft'),node('div',report.draft),node('small','Draft only · Requires human approval'));
+      box.append(draft);
+    }
+    if(status==='Draft'&&report.balance>0&&!active&&!busy){
+      const btn=node('button','Record payment');btn.id='recordPayment';btn.prepend(icon('receipt'));
+      btn.onclick=()=>openPayment(report);box.append(btn);
+    }
+    const trace=node('div','','trace'),label=node('h3','Local Omega trace','inline');
+    label.prepend(icon('trace'));
+    trace.append(label,node('code',report.steps.join(' → ')),node('code',report.traceId));if(report.guard)trace.append(node('small',report.guard.engine+' · '+report.guard.passed+'/'+report.guard.total+' checks passed'));
+    if(report.tracing && report.guard){
+      const open=node('button','Inspect trace and checks');open.id='traceButton';
+      open.onclick=()=>showTrace(report);trace.append(open);
+    }
+    box.append(trace);
+  }
+  const audit=$('history');audit.replaceChildren();
+  if(history.length){
+    audit.append(node('h3','Superseded decisions'));
+    for(const old of history.reverse()){
+      const row=node('article');
+      row.append(node('strong',old.invoice+' · Revision '+old.revision),node('p',old.decision+' · '+fmt(old.priorBalance)+' · retired by '+old.receipt),node('code',old.traceId));
+      audit.append(row);
+    }
+  }
 }
+function showTrace(r){
+  const el=$('proofContent');
+  $('proofTitle').textContent=r.id+' · '+r.decision;
+  el.replaceChildren(node('p','TraceAI · Local OpenTelemetry export'),node('code',r.tracing.traceId));
+  for (const span of r.tracing.spans){
+    const line=node('div','','pair');
+    line.append(node('code',(span.parentSpanId?'↳ ':'')+span.name),node('strong',span.status+' · '+span.ms+' ms'));
+    el.append(line);
+  }
+  el.append(node('h3','Future AGI · Agent Learning Kit'),
+    node('p',r.guard.passed+' / '+r.guard.total+' checks passed before saving','ok'),
+    node('p','Invoice identity, receipt references, credited amount, remaining balance, decision, tool sequence and exact draft text.'),
+    node('h3','Omega run'),node('code',r.traceId));
+  $('proof').showModal();
+}
+$('closeProof').onclick=()=>$('proof').close();
+$('export').onclick=async()=>{
+  const key=state.key;
+  try{
+    const fresh=await api(batchUrl());
+    if(state.key!==key||busy)return;
+    state=fresh;render();
+    if(state.pending.length)throw Error('The ledger changed. Resume before exporting.');
+    const url=URL.createObjectURL(new Blob([JSON.stringify({
+      batch:key,revision:state.revision,asOf:state.data.asOf,unit:'INR paise',status:'For review only',
+      reports:state.done,unallocated:state.unallocated,history:state.history
+    },null,2)],{type:'application/json'}));
+    const link=node('a');link.href=url;link.download='review-'+key.slice(0,8)+'-r'+state.revision+'.json';
+    link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }catch(e){$('error').textContent=e.message}
+};
 function render(){
-  const {data,done,pending,unallocated}=state;
-  const drafts=done.filter(x=>x.decision==='Draft');
-  $('meta').textContent=data.asOf+'   ·   '+data.invoices.length+' invoices   ·   '+data.receipts.length+' receipts';
-  $('run').disabled=!pending.length||(!active&&busy);
-  $('run').textContent=active?'Pause':!pending.length?'Complete':done.length?'Resume':'Run batch';
+  const {data,done,pending,unallocated=[],revision=0}=state;
+  const drafts=done.filter(x=>x.decision==='Draft'),complete=!pending.length;
+  const resumed=done.length>0||revision>0||state.key&&read('pilotStarted')===state.key;
+  $('meta').textContent=(state.key?'Ledger as of ':'Sample ledger · ')+day(data.asOf)+' · INR';
+  $('run').disabled=complete||(!active&&busy);
+  $('run').classList.toggle('running',active);
+  $('run').replaceChildren(icon(complete?'check':active?'pause':'play'),complete?'Complete':active?'Pause':busy?'Pausing…':resumed?'Resume':'Run batch');
   $('edit').disabled=active||busy;
-  $('amount').textContent=fmt(drafts.reduce((sum,x)=>sum+x.balance,0));
+  $('export').hidden=!complete||busy;
+  function total(id,rows,field='paise'){
+    const el=$(id);el.textContent=fmt(rows.reduce((sum,x)=>sum+x[field],0));el.classList.toggle('compact',el.textContent.length>13);
+  }
+  total('gross',data.invoices);total('received',data.receipts);total('amount',drafts,'balance');
+  $('invoiceCount').textContent=count(data.invoices.length,'invoice');
+  $('receiptCount').textContent=count(data.receipts.length,'receipt');
   $('drafts').textContent=drafts.length;
+  $('draftLabel').textContent=drafts.length===1?'draft prepared':'drafts prepared';
   $('holds').textContent=done.filter(x=>x.decision==='Review').length;
+  $('pending').textContent=complete?'All invoices checked':pending.length+' pending';
   $('counter').textContent=done.length+' / '+data.invoices.length+' checked';
   $('meter').max=data.invoices.length;$('meter').value=done.length;
-  $('rows').replaceChildren();
   $('saved').textContent=state.key?'Saved locally · '+state.key.slice(0,8):'Sample preview';
+  $('revision').textContent='Revision '+revision;
   $('orphan').textContent=unallocated.length?'Unallocated receipts · '+unallocated.join(', '):'';
-  for(const inv of data.invoices){
-    const status=done.find(x=>x.id===inv.id)?.decision||'Queued';
-    const btn=node('button','','row'),who=node('span',inv.customer);
-    who.append(node('em',inv.id));
-    btn.append(who,node('span',fmt(inv.paise)),node('span',status,'pill '+status));
-    btn.setAttribute('aria-pressed',selected===inv.id);
-    btn.onclick=()=>{selected=inv.id;render()};
-    $('rows').append(btn);
+  const list=$('rows');
+  if(list.dataset.key!==(state.key||'sample')){
+    list.replaceChildren();list.dataset.key=state.key||'sample';
+    for(const inv of data.invoices){
+      const btn=node('button','','row'),who=node('span','','inline'),name=node('span',inv.customer,'name');
+      const avatar=node('span',inv.customer[0].toUpperCase(),'avatar');avatar.setAttribute('aria-hidden','true');
+      name.append(node('span',inv.id,'id'));who.append(avatar,name);
+      btn.append(who,node('span',day(inv.due),'due'),node('span',fmt(inv.paise),'right'),node('span'),icon('arrow'));
+      btn.onclick=()=>choose(inv.id);list.append(btn);
+    }
   }
+  const reports=new Map(done.map(x=>[x.id,x]));
+  data.invoices.forEach((inv,i)=>{
+    const btn=list.children[i],pill=btn.children[3],status=statusOf(inv.id,reports.get(inv.id));
+    btn.setAttribute('aria-pressed',selected===inv.id);
+    pill.className='pill '+status;pill.textContent=status;
+  });
   showDetails();
 }
 async function create(data){
   state=await api('/batches',data);
-  localStorage.setItem('pilotKey',state.key);
   selected=state.data.invoices[0].id;
+  save('pilotKey',state.key);save('pilotSelection',selected);
 }
 $('run').onclick=async()=>{
-  if(active){active=false;render();return}
-  if(busy)return;
-  busy=active=true;$('error').textContent='';render();
+  if(active){active=false;wake?.();render();return}
+  if(busy||!state.pending.length)return;
+  active=busy=true;$('error').textContent='';render();
   try{
     if(!state.key)await create(state.data);
+    save('pilotStarted',state.key);
     while(active&&state.pending.length){
-      state=await api('/batches/'+state.key+'/step',{});
+      state=await api(batchUrl()+'/step',{});
       render();
-      if(state.pending.length)await new Promise(resolve=>setTimeout(resolve,850));
+      if(active&&state.pending.length)await new Promise(resolve=>{
+        const timer=setTimeout(resolve,state.data.invoices.length>15?40:850);
+        wake=()=>{clearTimeout(timer);resolve()};
+      });
     }
-  }catch(e){$('error').textContent=e.message}
-  finally{active=busy=false;render()}
+  }catch(e){$('error').textContent=e.message+'. Check the local server, then resume.'}
+  finally{wake=null;active=busy=false;render()}
 };
 $('edit').onclick=()=>{$('invalid').textContent='';$('input').value=JSON.stringify(state.data,null,2);$('dialog').showModal()};
-$('reset').onclick=()=>{$('input').value=JSON.stringify(example,null,2)};
+$('reset').onclick=()=>{$('input').value=JSON.stringify(example,null,2);$('invalid').textContent=''};
 $('notes').onclick=()=>{
-  const sample=structuredClone(example);
-  const payment=sample.receipts[0];
+  const sample=structuredClone(example),payment=sample.receipts[0];
   payment.note='Part payment towards '+payment.invoice+'. Please confirm the balance.';
-  payment.invoice=null;
-  $('input').value=JSON.stringify(sample,null,2);
+  payment.invoice=null;$('input').value=JSON.stringify(sample,null,2);$('invalid').textContent='';
 };
 $('cancel').onclick=()=>$('dialog').close();
 $('save').onclick=async()=>{
-  $('save').disabled=true;
+  $('save').disabled=$('cancel').disabled=true;
   try{await create(JSON.parse($('input').value));$('error').textContent='';$('dialog').close();render()}
   catch(e){$('invalid').textContent=e.message}
-  finally{$('save').disabled=false}
+  finally{$('save').disabled=$('cancel').disabled=false}
 };
+$('dialog').oncancel=e=>{if($('save').disabled)e.preventDefault()};
+function openPayment(report){
+  if(busy||active||report.decision!=='Draft')return;
+  receiptFor=report;
+  $('paymentFor').textContent=report.customer+' · '+report.id+' · '+fmt(report.balance)+' outstanding';
+  $('receiptId').value='DEMO-'+crypto.randomUUID().slice(0,12).toUpperCase();
+  $('paymentAmount').value=(report.balance/100).toFixed(2);
+  $('paymentDate').value=$('paymentDate').max=state.data.asOf;
+  $('paymentError').textContent='';$('paymentDialog').showModal();
+}
+$('paymentCancel').onclick=()=>$('paymentDialog').close();
+$('paymentDialog').oncancel=e=>{if(busy)e.preventDefault()};
+$('paymentForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(busy||active||!receiptFor)return;
+  const {id:invoice,customer,balance}=receiptFor;
+  const id=$('receiptId').value.trim(),date=$('paymentDate').value;
+  const cost=$('paymentAmount').value.trim();
+  const [whole,fraction='']=cost.split('.');
+  const paise=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+  if(!/^\d{1,10}(?:\.\d{1,2})?$/.test(cost)||paise<=0||paise>balance){
+    $('paymentError').textContent='Enter a positive amount up to '+fmt(balance)+' with at most two decimal places.';return;
+  }
+  if(state.data.receipts.some(r=>r.id.toUpperCase()===id.toUpperCase())){
+    $('paymentError').textContent='This receipt ID already exists. Check the ledger before recording another payment.';return;
+  }
+  busy=true;$('savePayment').disabled=$('paymentCancel').disabled=true;
+  try{
+    state=await api(batchUrl()+'/receipts',{id,invoice,customer,paise,date});
+    receiptFor=null;$('error').textContent='';$('paymentDialog').close();
+  }catch(err){$('paymentError').textContent=err.message+'. If interrupted, reload to check the receipt before retrying.'}
+  finally{busy=false;$('savePayment').disabled=$('paymentCancel').disabled=false;render()}
+};
+window.addEventListener('focus', async ()=>{
+  if(busy||!state?.key||document.querySelector('dialog[open]'))return;
+  try{
+    const old=state, fresh=await api(batchUrl());
+    if(state===old&&!busy&&(fresh.revision!==state.revision||fresh.done.length!==state.done.length)){
+      state=fresh;render();
+    }
+  }catch{$('error').textContent='Cannot refresh the ledger. Check the server and reload before reviewing.'}
+});
 (async()=>{
   example=await api('/example');
-  state={data:example,done:[],pending:example.invoices.map(x=>x.id),unallocated:[]};
-  const key=localStorage.getItem('pilotKey');
-  if(key)try{state=await api('/batches/'+key)}catch(e){$('error').textContent='Saved batch unavailable. Showing the sample.'}
-  selected=state.data.invoices[0].id;render();
+  state={data:example,done:[],pending:example.invoices.map(x=>x.id),unallocated:[],revision:0,history:[]};
+  const key=read('pilotKey');
+  if(key&&/^[0-9a-f-]{36}$/.test(key))try{state=await api('/batches/'+key)}
+  catch{$('error').textContent='Saved batch unavailable. Showing the sample.'}
+  const last=state.key&&read('pilotSelection');
+  selected=state.data.invoices.find(item=>item.id===last)?.id||state.data.invoices[0].id;
+  render();
 })().catch(e=>$('error').textContent=e.message);
-</script></body></html>
+</script>
+</body>
+</html>
