@@ -1,0 +1,57 @@
+{
+  "asOf": "2026-12-29",
+  "invoices": [
+    {
+      "customer": "Aster",
+      "id": "INV-105",
+      "paise": 4200000,
+      "due": "2026-12-19",
+      "disputed": false
+    },
+    {
+      "customer": "Meridian",
+      "id": "INV-106",
+      "paise": 1200000,
+      "due": "2026-12-18",
+      "disputed": false
+    },
+    {
+      "customer": "Nova",
+      "id": "INV-107",
+      "paise": 875000,
+      "due": "2026-12-22",
+      "disputed": true
+    },
+    {
+      "customer": "Indigo",
+      "id": "INV-108",
+      "paise": 1690000,
+      "due": "2026-12-31",
+      "disputed": false
+    },
+    {
+      "customer": "Cedar",
+      "id": "INV-109",
+      "paise": 385000,
+      "due": "2026-12-28",
+      "disputed": false
+    }
+  ],
+  "receipts": [
+    {
+      "id": "TX-21",
+      "customer": "Aster",
+      "invoice": "INV-105",
+      "paise": 1500000,
+      "date": "2026-12-24"
+    },
+    {
+      "id": "TX-22",
+      "customer": "Meridian",
+      "invoice": "INV-106",
+      "paise": 1200000,
+      "date": "2026-12-15"
+    }
+  ]
+}
+

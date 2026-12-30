@@ -1,0 +1,9 @@
+{
+  "name": "orbit-invoicepilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node --test test.mjs notes.test.mjs", "start": "node server.mjs" },
+  "dependencies": { "@future-agi/omega-core": "1.17.0" }
+}
