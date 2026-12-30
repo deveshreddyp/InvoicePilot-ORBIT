@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="See InvoicePilot recover from a stopped process and retire a reminder after a late payment. Inspect the local TraceAI and Agent Learning Kit evidence.">
+<title>InvoicePilot · A payment during the outage</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6f5;margin:0;color:#132f2d;font:16px/1.55 Inter,system-ui,sans-serif}
+main,header{width:min(1120px,92%);margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid #c9dcd6}header strong{font-size:22px;letter-spacing:-1px}
+a{color:#006b52;font-weight:630;text-underline-offset:4px}
+nav{font-size:14px;gap:20px}section{padding:40px 0}
+h1,h2,h3{margin:0;line-height:1.13;letter-spacing:-.04em;text-wrap:balance}
+h1{font-size:clamp(34px,5.2vw,65px)}h2{font-size:clamp(28px,4.5vw,44px)}h3{font-size:24px}
+p{margin:14px 0;color:#425b57}section>p{max-width:770px}small,b{color:#076e56;font-weight:640}
+small{display:block;letter-spacing:1.2px;text-transform:uppercase;margin:0 0 14px;font-size:12px}
+video{display:block;width:100%;background:#0b2926;aspect-ratio:16/9;border-radius:15px;margin:24px 0 12px}
+article{background:white;border:1px solid #dce5e2;padding:clamp(17px,3vw,31px);border-radius:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0 18px}
+.metrics article{padding:23px}.metrics strong{display:block;font-size:clamp(26px,4.2vw,45px);letter-spacing:-.05em;line-height:1.2}
+.row{font-size:14px;margin-top:12px;border-top:1px solid #e3ebe7;padding-top:11px}.row span{font-weight:600}
+code,pre{font:14px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+pre{background:#112d29;color:#d2ffed;padding:18px;border-radius:10px;white-space:pre-wrap}
+footer{border-top:1px solid #c9dcd6;padding:20px 0 50px;font-size:14px}
+select{color:#064d3f;border-radius:8px;padding:9px;font:inherit;background:white;border:1px solid #aacdc4;max-width:100%}
+#evidence{border-top:1px solid #c9dcd6}
+#evidence a{font-size:14px}#bar{height:8px;background:#08785e;border-radius:6px;margin:16px 0}
+#traceId{display:block;margin:10px 0 0;font-size:12px;color:#506865}
+@media(max-width:720px){.grid,.metrics{grid-template-columns:1fr}section{padding:28px 0}.metrics article{padding:14px}nav{gap:14px}header strong{font-size:19px}.row{gap:6px}}
+</style>
+<header><strong>InvoicePilot</strong><nav><a href="#evidence">Run evidence</a><a href="https://github.com/deveshreddyp/InvoicePilot-ORBIT">GitHub ↗</a></nav></header>
+<main>
+<section><small>ORBIT &nbsp; / &nbsp; Future AGI Hacks &nbsp; / &nbsp; Track 01</small>
+<h1>They paid while the agent was offline.</h1>
+<p>Watch InvoicePilot recover a supplier’s receivables ledger, retire a ₹27,000 reminder and finish the batch. This walkthrough uses actual screens from a local run on fictional data.</p>
+<video controls playsinline preload="metadata" poster="cover.jpg" src="demo.mp4" aria-label="Captioned InvoicePilot walkthrough"></video>
+<div class="row"><a href="demo.mp4" download>Download video</a><a href="https://github.com/deveshreddyp/InvoicePilot-ORBIT#run-it-from-a-clean-checkout">Run your own ledger ↗</a></div></section>
+<section id="evidence"><small>01 &nbsp; / &nbsp; Local evaluation</small>
+<h2>What passed, and what changed</h2>
+<p>These are recorded results from the local SDKs. The benchmark varies IDs, dates, order and amounts across 14 recurring scenarios. It does not measure performance on real businesses.</p>
+<div class="metrics">
+<article><strong id="invoiceCount">…</strong>synthetic invoices</article>
+<article><strong id="total">…</strong>ALK checks passed</article>
+<article><strong id="negative">…</strong>corruptions caught</article></div>
+<div class="grid">
+<article><h3>Five checks per invoice</h3>
+<p>Future AGI Agent Learning Kit · local equals</p>
+<div id="checks"></div>
+<p><a href="benchmark.json">Benchmark JSON ↗</a></p></article>
+<article><h3>A plausible, misleading hint</h3><p id="note"></p>
+<p>A mock reader lifted a genuine invoice ID from an unsettled transfer. We made the agent withhold that suggestion before calling the reader. Both versions kept the invoice on hold.</p>
+<div id="probe"></div>
+<p><a href="pending-transfer.json">Before and after JSON ↗</a></p></article></div>
+</section>
+<section><small>02 &nbsp; / &nbsp; Recorded decisions</small>
+<h2>Inspect a run</h2><p>Choose an invoice from the completed batch. The matching tool, action and pre-save check are child spans of the agent. Times are local measurements.</p>
+<div class="grid"><article><div class="row" style="border:0;padding:0;margin:0"><label for="inv"><b>TraceAI</b></label><select id="inv"></select></div>
+<code id="traceId"></code><div id="spans"></div><p id="guard"></p><a href="review.json">Review packet JSON ↗</a></article>
+<article><h3>Give it a fresh task</h3><p>Use Node.js 24.12+ in the repository directory. Change the sample ledger and interrupt after a decision.</p><pre>npm ci --ignore-scripts
+node run.mjs example.json --delay-ms 1500
+# Stop with Ctrl+C, then run
+node run.mjs --resume latest</pre>
+<p>Run <code>npm start</code> for the interactive desk. Use synthetic inputs only. Nothing sends emails or moves funds.</p>
+<a href="https://github.com/deveshreddyp/InvoicePilot-ORBIT">Source and setup ↗</a></article></div>
+</section>
+<footer>InvoicePilot AI · Team ORBIT · Local SDK evidence · Demo contains no audio</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+function row(where,left,right){
+ const line=document.createElement('div');line.className='row';
+ const a=document.createElement('span'),b=document.createElement('b');
+ a.textContent=left;b.textContent=right;line.append(a,b);el(where).append(line);
+}
+async function init(){
+ const [b,p,r]=await Promise.all(['benchmark','pending-transfer','review'].map(async file=>(await fetch(file+'.json')).json()));
+ const counts=Object.entries(b.passedByMetric);
+ el('invoiceCount').textContent=b.invoices;
+ el('total').textContent=counts.reduce((n,x)=>n+x[1],0).toLocaleString('en-IN')+' / '+(counts.length*b.invoices).toLocaleString('en-IN');
+ el('negative').textContent=b.negativeControls.detected+' / '+b.negativeControls.total;
+ for(const [k,n] of counts)row('checks',({paid:'Credited paise',steps:'Tool sequence',decision:'Decision',draft:'Draft safety',balance:'Remaining balance'})[k],n+' / '+b.invoices);
+ el('note').textContent='“'+p.after.note+'”';
+ for(const k of ['before','after'])row('probe',k==='before'?'Before · '+p[k].suggestion:'After · suggestion withheld',p[k].scores.reduce((n,x)=>n+x,0)+' / 2');
+ const reports=r.reports.sort((x,y)=>x.id.localeCompare(y.id));
+ for(const [i,item] of reports.entries())el('inv').add(new Option(item.id+' · '+item.decision,i));
+ function show(){
+ const item=reports[el('inv').selectedIndex];
+ el('traceId').textContent=item.tracing.traceId;el('spans').replaceChildren();
+ for(const span of item.tracing.spans)row('spans',(span.parentSpanId?'↳ ':'')+span.name,span.ms+' ms · '+span.status);
+ el('guard').textContent='Guard passed '+item.guard.passed+' of '+item.guard.total+' checks before saving.';
+ }
+ el('inv').onchange=show;show();
+}
+init().catch(()=>{el('total').textContent='Unavailable'});
+</script>
+</html>

@@ -4,6 +4,10 @@
 
 Future AGI Hacks · Problem 01, Real business problems · Track 01, Best agent for a real job
 
+[Watch the 77-second walkthrough](docs/demo.mp4) · [Trace screenshot](docs/trace.png) · [Evaluation screenshot](docs/scores.png)
+
+![InvoicePilot running with five sample invoices](docs/cover.jpg)
+
 ## Run it from a clean checkout
 
 Use **Node.js 24.12+** and npm. Tested on Node 24.24.0. Network access is needed for the dependency install. The default demo runs locally without a key, model download, GPU or cloud account.
@@ -47,6 +51,8 @@ The last command checks zero new invoices on a finished batch. For a predictable
 Integer paise, exact IDs, dates and recorded receipts determine each decision. Disputes, duplicate references, payer mismatches, unresolved receipts and overpayments trigger review. A fixed template restricts reminder wording. An independent reconciliation pass checks invoice identity, payment references, credited amount, balance, decision, ordered actions and exact draft text with Future AGI’s local Agent Learning Kit. A failed or incomplete check blocks the write. A second check at commit time rejects work computed against an older ledger revision.
 
 ## Reproduce the evidence
+
+All 43 automated tests passed on a clean install, including actual process kills and recovery. The [walkthrough page](docs/index.html) reads the recorded local JSON files. To view it locally, serve the docs folder using a static HTTP server. Use the app itself for live tasks.
 
 ```sh
 npm test
