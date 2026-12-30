@@ -49,11 +49,15 @@ test('mock collector gets one minimized OTLP batch and no raw ledger, local evid
   assert.equal(root.traceId,proof.traceId);
   assert.match(root.traceId,/^[a-f0-9]{32}$/);
   assert.equal(children.length,14);
+  let previousEnd = BigInt(root.startTimeUnixNano);
   for(const child of children) {
     assert.equal(child.traceId,root.traceId);
     assert.equal(child.parentSpanId,root.spanId);
     assert.ok(BigInt(child.startTimeUnixNano)>=BigInt(root.startTimeUnixNano));
+    assert.ok(BigInt(child.startTimeUnixNano)>=previousEnd);
+    assert.ok(BigInt(child.endTimeUnixNano)>=BigInt(child.startTimeUnixNano));
     assert.ok(BigInt(child.endTimeUnixNano)<=BigInt(root.endTimeUnixNano));
+    previousEnd = BigInt(child.endTimeUnixNano);
   }
   assert.equal(proof.mode,'collector-acknowledged');
   assert.equal(proof.dashboardVerified,false);

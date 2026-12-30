@@ -84,6 +84,8 @@ node probe.mjs
 
 ### Future AGI platform
 
+**14 of 14 recorded decisions passed** the [hosted Python evaluation](PLATFORM.md#hosted-decision-check) on 30 December 2026. For example, the duplicate receipt went to review, while a full payment split across transfers settled the invoice. Run `python3 decision_check.py` to replay the exact comparison offline and test it against 84 deliberately wrong or invalid outputs. The hosted check evaluates labels only. The local benchmark also checks amounts, steps and drafts.
+
 Use [the platform guide](PLATFORM.md) to reproduce the isolated 14-case trace export and [dataset](docs/synthetic-cases.csv). The default `node platform.mjs` builds 15 FITracer spans without transmitting them. The optional authenticated exporter only handles the fixed synthetic smoke test. It never exports the interactive ledger, drafts, free-text notes or reviewer evidence. Only a verified workspace record establishes hosted ingestion.
 
 ## Data contract and limits

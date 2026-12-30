@@ -37,9 +37,9 @@ select{color:#064d3f;border-radius:8px;padding:9px;font:inherit;background:white
 <p><a href="./live.html" style="display:inline-block;background:#066d56;color:white;padding:12px 18px;border-radius:9px;text-decoration:none">Run a fresh payment case →</a></p>
 <video controls playsinline preload="metadata" poster="cover.jpg" src="demo.mp4" aria-label="Captioned InvoicePilot walkthrough"></video>
 <div class="row"><a href="demo.mp4" download>Download video</a><a href="https://github.com/deveshreddyp/InvoicePilot-ORBIT#run-it-from-a-clean-checkout">Run your own ledger ↗</a></div></section>
-<section id="evidence"><small>01 &nbsp; / &nbsp; Local evaluation</small>
+<section id="evidence"><small>01 &nbsp; / &nbsp; Evaluation results</small>
 <h2>What passed, and what changed</h2>
-<p>These are recorded results from the local SDKs. The benchmark varies IDs, dates, order and amounts across 14 recurring scenarios. It does not measure performance on real businesses.</p>
+<p>The local benchmark varies IDs, dates, order and amounts across 14 recurring scenarios. It does not measure performance on real businesses.</p>
 <div class="metrics">
 <article><strong id="invoiceCount">…</strong>synthetic invoices</article>
 <article><strong id="total">…</strong>ALK checks passed</article>
@@ -53,6 +53,11 @@ select{color:#064d3f;border-radius:8px;padding:9px;font:inherit;background:white
 <p>A mock reader lifted a genuine invoice ID from an unsettled transfer. We made the agent withhold that suggestion before calling the reader. Both versions kept the invoice on hold.</p>
 <div id="probe"></div>
 <p><a href="pending-transfer.json">Before and after JSON ↗</a></p></article></div>
+<article style="margin-top:16px">
+<h3>Future AGI hosted evaluation · 14/14 decisions matched</h3>
+<p>On 30 December 2026 a Python check in Future AGI compared the agent’s recorded decisions with the expected labels. It checked seven reviews, three drafts, two waits and two settlements. The agent ran locally. The hosted check scored the labels only.</p>
+<div class="row"><a href="synthetic-cases.csv" download>Download the 14 cases</a><a href="https://github.com/deveshreddyp/InvoicePilot-ORBIT/blob/main/PLATFORM.md#hosted-decision-check">Reproduce the evaluation ↗</a></div>
+</article>
 </section>
 <section><small>02 &nbsp; / &nbsp; Recorded decisions</small>
 <h2>Inspect a run</h2><p>Choose an invoice from the completed batch. The matching tool, action and pre-save check are child spans of the agent. Times are local measurements.</p>
@@ -65,7 +70,7 @@ node run.mjs --resume latest</pre>
 <p>Run <code>npm start</code> for the interactive desk. Use synthetic inputs only. Nothing sends emails or moves funds.</p>
 <a href="https://github.com/deveshreddyp/InvoicePilot-ORBIT">Source and setup ↗</a></article></div>
 </section>
-<footer>InvoicePilot AI · Team ORBIT · Local SDK evidence · Demo contains no audio</footer>
+<footer>InvoicePilot AI · Team ORBIT · Demo contains no audio</footer>
 </main>
 <script>
 const el=id=>document.getElementById(id);

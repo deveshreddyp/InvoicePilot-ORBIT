@@ -51,14 +51,22 @@ async function measure() {
   const tracer = new FITracer({tracer:provider.getTracer('invoicepilot.synthetic'),
     traceConfig:{hideInputs:true,hideOutputs:true,hideInputMessages:true,hideOutputMessages:true}});
   const db = openLedger(':memory:');
-  const root = tracer.startSpan('InvoicePilot.synthetic_batch',{},ROOT_CONTEXT);
+  // Anchor the entire batch to one wall-clock reading. Derive every span
+  // boundary from the same monotonic clock, including the final child end.
+  const epoch = BigInt(Date.now()) * 1_000_000n;
+  const origin = process.hrtime.bigint();
+  const now = () => {
+    const ns = epoch + (process.hrtime.bigint() - origin);
+    return [Number(ns / 1_000_000_000n), Number(ns % 1_000_000_000n)];
+  };
+  const root = tracer.startSpan('InvoicePilot.synthetic_batch',{startTime:now()},ROOT_CONTEXT);
   const parent = trace.setSpan(ROOT_CONTEXT,root);
   const rows = [];
   try {
     const {ledger,expected} = heldOutBatches(seed,1).next().value;
     const key = db.create(ledger);
     for (const invoice of ledger.invoices) {
-      const span=tracer.startSpan('reconcile_and_check',{},parent);
+      const span=tracer.startSpan('reconcile_and_check',{startTime:now()},parent);
       try {
         const {done} = await db.step(key);
         const result = done.find(r=>r.id===invoice.id);
@@ -69,16 +77,16 @@ async function measure() {
         rows.push({input:ref.scenario,expected:ref.decision,response:result.decision,
           passed:scores.filter(c=>c.passed).length,total:scores.length,spanId:span.spanContext().spanId});
         span.setStatus({code:SpanStatusCode.OK});
-      } finally { span.end(); }
+      } finally { span.end(now()); }
     }
     if (rows.length!==scenarios.size || new Set(rows.map(r=>r.input)).size!==scenarios.size ||
         db.state(key).pending.length) throw Error('Incomplete synthetic batch.');
     root.setStatus({code:SpanStatusCode.OK});
-    root.end();
+    root.end(now());
     await provider.forceFlush();
     return {rows,payload:encode(memory,root,rows)};
   } finally {
-    if (root.isRecording()) root.end();
+    if (root.isRecording()) root.end(now());
     db.close();
     await provider.shutdown();
   }
