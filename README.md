@@ -4,7 +4,9 @@
 
 Future AGI Hacks · Problem 01, Real business problems · Track 01, Best agent for a real job
 
-[Watch the 77-second walkthrough](docs/demo.mp4) · [Trace screenshot](docs/trace.png) · [Evaluation screenshot](docs/scores.png)
+**[Try a live payment case](https://invoice-pilot-orbit.vercel.app/live.html)** · [Watch the 77-second walkthrough](https://invoice-pilot-orbit.vercel.app/) · [Trace screenshot](docs/trace.png) · [Evaluation screenshot](docs/scores.png)
+
+Two invoices have the same balance. The receipt could settle either one. Choose invoice B, confirm the reference, then switch to A and confirm again. The unpaid invoice should change, the unrelated settlement should keep its trace, and the total should stay constant. Choose **New case** for a different amount. This public exercise uses generated records only.
 
 ![InvoicePilot running with five sample invoices](docs/cover.jpg)
 
@@ -63,14 +65,14 @@ Integer paise, exact IDs, dates and recorded receipts determine each decision. D
 
 ## Reproduce the evidence
 
-The tests include two different process-kill checkpoints and a full clarification replay. The [original submission](https://github.com/deveshreddyp/InvoicePilot-ORBIT/tree/41bb8a41abacc0ba11617f213c78f46e9159438e) and its 77-second walkthrough show the late-payment case. The upgraded review flow adds two possible allocations and a durable human decision.
+The [review build](https://github.com/deveshreddyp/InvoicePilot-ORBIT/tree/2ccaa480beee1eb5fcf4012d3800380d750ebf6e) passed 61 tests, including two process-kill checkpoints and a full clarification replay. The [original submission](https://github.com/deveshreddyp/InvoicePilot-ORBIT/tree/41bb8a41abacc0ba11617f213c78f46e9159438e) and its [77-second video](docs/demo.mp4) show the late-payment case. The upgraded review flow adds two possible allocations and a durable human decision.
 
 **Demo scope.** The public exercise runs Omega, TraceAI, ALK and temporary SQLite on generated records. Each request starts a fresh run for the selected seed. A confirmation replays that case, applies the simulated reference, closes and reopens the database, verifies saved decisions, resumes and retries the same answer. Each temporary directory is then removed. The local app demonstrates recovery across actual process termination and supports other fictional ledgers. The public endpoint accepts only a seed and a generated invoice choice.
 
 ```sh
 npm test
 npm run evaluate
-node evaluation.mjs 2430
+node evaluation.mjs 618904
 node probe.mjs
 ```
 
